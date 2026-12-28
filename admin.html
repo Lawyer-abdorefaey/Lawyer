@@ -590,7 +590,7 @@
 
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-    import { loadCurrentUserGuard, subscribeCasesRealtime } from "./js/guard.js";
+    import { loadCurrentUserGuard, subscribeCasesRealtime } from "./js/admin-guard.js";
 
     const SUPABASE_URL = "https://ckgstxbyfvhpzeorifvn.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrZ3N0eGJ5ZnZocHplb3JpZnZuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0ODIwNDUsImV4cCI6MjExNDA1ODA0NX0.XOexD2JQOcUAY5ntoIjhEUvEISVbAYifbrvh04JmoEU";
@@ -674,6 +674,7 @@
     let activeCaseTab = 'info';
     let unlockedPortalCase = null;
     let currentStaffUser = null;
+    let lastGuardError = '';
     let lastCalcResult = null;
     let realtimeChannel = null;
 
@@ -1341,6 +1342,7 @@
 
     async function initAuthSession() {
       const guard = await loadCurrentUserGuard(supabase);
+      lastGuardError = guard.error || '';
       if (!guard.authenticated) {
         currentStaffUser = null;
         document.body.classList.toggle('staff-auth-locked', activeView !== 'portal');
@@ -1411,7 +1413,7 @@
           }
           await initAuthSession();
           if (!currentStaffUser) {
-            errBox.textContent = 'تم تسجيل الدخول في Auth ولكن تعذر التحقق من صلاحيات الحساب في profiles / user_permissions.';
+            errBox.textContent = lastGuardError || 'تعذر التحقق من صلاحيات الحساب.';
             errBox.classList.remove('hidden');
             return;
           }
