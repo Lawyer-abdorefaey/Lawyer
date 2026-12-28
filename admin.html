@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الميزان — لوحة المكتب</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0b1120; color: #e2e8f0; margin: 0; padding: 20px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .card { background: #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; font-size: 14px; }
+    input { background: #0f172a; color: #fff; }
+    button { background: #2563eb; color: #fff; border: none; font-weight: 700; cursor: pointer; }
+    button.secondary { background: #334155; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+    th, td { border-bottom: 1px solid #334155; padding: 10px 8px; text-align: right; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div id="loginCard" class="card" style="max-width:420px;margin:60px auto;">
+      <h2 style="margin-top:0;">دخول فريق المكتب</h2>
+      <form id="loginForm" style="display:grid;gap:10px;">
+        <input id="email" type="email" placeholder="البريد الإلكتروني" required />
+        <input id="password" type="password" placeholder="كلمة المرور" required />
+        <button type="submit">دخول</button>
+      </form>
+      <div id="loginErr" style="color:#f87171;margin-top:10px;"></div>
+    </div>
+
+    <div id="appCard" class="hidden">
+      <div class="card row" style="justify-content:space-between;">
+        <div>
+          <strong id="userName"></strong>
+          <span id="userRole" style="color:#94a3b8;margin-right:8px;"></span>
+        </div>
+        <div class="row">
+          <button id="exportJsonBtn" class="secondary">تصدير JSON</button>
+          <button id="logoutBtn" class="secondary">خروج</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button data-tab="cases" class="secondary">القضايا</button>
+        <button data-tab="users" class="secondary">المستخدمون</button>
+        <button data-tab="permissions" class="secondary">الصلاحيات</button>
+        <button data-tab="finance" class="secondary">المالية</button>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">القضايا (تحديث لحظي)</h3>
+        <table>
+          <thead><tr><th>رقم القضية</th><th>العنوان</th><th>الحالة</th><th>آخر تحديث</th></tr></thead>
+          <tbody id="casesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+    import { loadCurrentUserGuard, enforceAdminUI, subscribeCasesRealtime } from "./js/guard.js";
+
+    const SUPABASE_URL = "https://ckgstxbyfvhpzeorifvn.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrZ3N0eGJ5ZnZocHplb3JpZnZuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0ODIwNDUsImV4cCI6MjExNDA1ODA0NX0.XOexD2JQOcUAY5ntoIjhEUvEISVbAYifbrvh04JmoEU";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const loginCard = document.getElementById("loginCard");
+    const appCard = document.getElementById("appCard");
+    const casesBody = document.getElementById("casesBody");
+    let currentCases = [];
+    let realtimeSub = null;
+
+    async function loadCases() {
+      const { data, error } = await supabase
+        .from("cases")
+        .select("id, case_number, title, status, summary_for_client, updated_at")
+        .order("updated_at", { ascending: false });
+
+      if (error) return;
+      currentCases = data || [];
+      casesBody.innerHTML = currentCases.length
+        ? currentCases.map(c => `
+            <tr>
+              <td>${c.case_number}</td>
+              <td>${c.title}</td>
+              <td>${c.status}</td>
+              <td>${new Date(c.updated_at).toLocaleString("ar-EG")}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="4">لا توجد قضايا بعد.</td></tr>`;
+    }
+
+    async function initSession() {
+      const guard = await loadCurrentUserGuard(supabase);
+      if (!guard.authenticated) {
+        loginCard.classList.remove("hidden");
+        appCard.classList.add("hidden");
+        return;
+      }
+
+      loginCard.classList.add("hidden");
+      appCard.classList.remove("hidden");
+      document.getElementById("userName").textContent = guard.profile.full_name;
+      document.getElementById("userRole").textContent = `(${guard.profile.role})`;
+
+      enforceAdminUI(guard);
+      await loadCases();
+
+      if (realtimeSub) await supabase.removeChannel(realtimeSub);
+      realtimeSub = subscribeCasesRealtime(supabase, loadCases);
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      document.getElementById("loginErr").textContent = error ? "بيانات الدخول غير صحيحة." : "";
+      if (!error) await initSession();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await supabase.auth.signOut();
+      location.reload();
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), cases: currentCases }, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `al-mizan-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    initSession();
+  </script>
+</body>
+</html>
