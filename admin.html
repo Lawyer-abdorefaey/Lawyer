@@ -1,693 +1,1488 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الميزان — لوحة إدارة المكتب</title>
+  <title>الميزان | نظام إدارة قضايا ومواعيد المحامي</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { cairo: ['Cairo', 'Tahoma', 'Arial', 'sans-serif'] },
+          colors: {
+            surface: { 950: '#0b1220', 900: '#111a2e', 800: '#162238', 700: '#213252' },
+            gold: { 300: '#ebd178', 400: '#d4af37', 500: '#b89424' }
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    :root {
-      --bg: #0b1120;
-      --panel: #151f32;
-      --panel-2: #1e293b;
-      --line: #334155;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #2563eb;
-      --accent-hover: #1d4ed8;
-      --ok: #16a34a;
-      --warn: #d97706;
-      --danger: #dc2626;
-    }
-    * { box-sizing: border-box; }
+    :root { color-scheme: dark; }
     body {
+      font-family: 'Cairo', Tahoma, Arial, sans-serif;
+      background-color: #0b1220;
+      color: #e6edf7;
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 18px;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
-    .wrap { max-width: 1160px; margin: 0 auto; }
     .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 14px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+      background-color: #111a2e;
+      border: 1px solid rgba(212, 175, 55, 0.14);
+      border-radius: 1rem;
     }
-    .topbar {
-      display: flex;
-      gap: 12px;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .brand-badge {
-      background: linear-gradient(135deg, #2563eb, #0ea5e9);
-      color: #fff;
-      font-weight: 800;
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 15px;
-    }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .grid-2 { display: grid; gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .grid-3 { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .grid-4 { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    input, select, textarea, button {
-      font-family: inherit;
-      font-size: 14px;
-      border-radius: 9px;
-      border: 1px solid var(--line);
-      padding: 10px 12px;
-    }
-    input, select, textarea { background: #0b1120; color: #fff; width: 100%; }
-    textarea { min-height: 78px; resize: vertical; }
-    button {
-      background: var(--accent);
-      color: #fff;
-      border: none;
+    .btn-gold {
+      background: linear-gradient(135deg, #ebd178 0%, #d4af37 60%, #b89424 100%);
+      color: #0b1220;
       font-weight: 700;
-      cursor: pointer;
-      transition: .15s ease;
     }
-    button:hover { background: var(--accent-hover); }
-    button.secondary { background: var(--panel-2); border: 1px solid var(--line); }
-    button.ok { background: var(--ok); }
-    button.warn { background: var(--warn); }
-    button.danger { background: var(--danger); }
-    button.sm { padding: 6px 10px; font-size: 12.5px; }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-    .tabs button.active { background: var(--accent); border-color: var(--accent); }
-    .kpi { background: #0b1120; border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-    .kpi .label { color: var(--muted); font-size: 12.5px; }
-    .kpi .val { font-size: 22px; font-weight: 800; margin-top: 4px; }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    th, td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: right; vertical-align: top; }
-    th { color: var(--muted); font-weight: 700; background: #0f172a; }
-    .pill {
-      display: inline-block;
-      padding: 3px 9px;
-      border-radius: 999px;
-      font-size: 12px;
-      background: #1d4ed833;
-      color: #93c5fd;
-      border: 1px solid #3b82f655;
+    .btn-gold:hover { filter: brightness(1.06); }
+    .input-dark {
+      background-color: #0b1220;
+      border: 1px solid #263859;
+      color: #f1f5f9;
+      border-radius: 0.75rem;
+      padding: 0.55rem 0.8rem;
+      font-size: 0.875rem;
+      width: 100%;
+      font-family: 'Cairo', Tahoma, Arial, sans-serif;
     }
-    .muted { color: var(--muted); font-size: 13px; }
-    .err { color: #f87171; font-size: 13.5px; margin-top: 8px; }
-    .msg { color: #4ade80; font-size: 13.5px; margin-top: 8px; }
-    .hidden { display: none; }
-    .drawer {
-      background: #0b1120;
-      border: 1px solid #3b82f666;
-      border-radius: 12px;
-      padding: 14px;
-      margin-top: 12px;
+    .input-dark:focus { outline: none; border-color: #d4af37; }
+    .nav-item.active {
+      background-color: rgba(212, 175, 55, 0.14);
+      color: #ebd178;
+      border-color: rgba(212, 175, 55, 0.45);
     }
-    @media (max-width: 820px) {
-      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 15, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
     }
+    .modal-backdrop.open { display: flex; }
+
+    html.light-mode { color-scheme: light; }
+    body.light-mode { background-color: #f1f5f9; color: #0f172a; }
+    body.light-mode .card { background-color: #ffffff; border-color: rgba(15, 23, 42, 0.12); color: #0f172a; }
+    body.light-mode .bg-surface-900, body.light-mode .bg-surface-900\/95 { background-color: #ffffff !important; border-color: #cbd5e1 !important; }
+    body.light-mode .bg-surface-950, body.light-mode .bg-surface-950\/50, body.light-mode .bg-surface-950\/70 { background-color: #f8fafc !important; border-color: #cbd5e1 !important; }
+    body.light-mode .bg-surface-800 { background-color: #e2e8f0 !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+    body.light-mode .input-dark { background-color: #ffffff; border-color: #94a3b8; color: #0f172a; }
+    body.light-mode .text-white { color: #0f172a !important; }
+    body.light-mode .text-slate-100, body.light-mode .text-slate-200 { color: #1e293b !important; }
+    body.light-mode .text-slate-300, body.light-mode .text-slate-400 { color: #475569 !important; }
+    body.light-mode .border-slate-800, body.light-mode .border-slate-700 { border-color: #cbd5e1 !important; }
+    body.light-mode .nav-item.active { background-color: rgba(212, 175, 55, 0.22); color: #854d0e !important; }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; color: #111; }
+      .card { background: #fff; color: #111; border: 1px solid #ccc; }
+    }
+    body.client-portal-mode #sidebar, body.client-portal-mode #drawer-backdrop, body.client-portal-mode header.no-print { display: none !important; }
+    body.client-portal-mode .lg\:mr-72 { margin-right: 0 !important; }
+    body.staff-auth-locked #sidebar, body.staff-auth-locked #drawer-backdrop, body.staff-auth-locked header.no-print, body.staff-auth-locked #app-shell { display: none !important; }
   </style>
 </head>
-<body>
-  <div class="wrap">
-    <!-- شاشة الدخول -->
-    <div id="loginCard" class="card" style="max-width:430px;margin:56px auto;">
-      <div class="brand" style="margin-bottom:12px;">
-        <span class="brand-badge">الميزان</span>
+<body class="min-h-screen flex flex-col staff-auth-locked">
+  <div id="toast-root" class="fixed bottom-4 left-4 z-[90] flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+  <!-- Staff & Client Entry Gate -->
+  <section id="auth-gate-screen" class="min-h-screen flex items-center justify-center p-4 bg-surface-950 no-print">
+    <div class="card w-full max-w-md p-6 sm:p-7 space-y-5 border-gold-400/30">
+      <div class="text-center space-y-2">
+        <div id="auth-logo" class="w-16 h-16 mx-auto rounded-2xl btn-gold flex items-center justify-center overflow-hidden text-2xl font-extrabold">⚖</div>
+        <h1 id="auth-office-title" class="text-xl font-extrabold text-white">الميزان</h1>
+        <p class="text-xs text-slate-400">تسجيل دخول أعضاء المكتب (Supabase Auth) — أو بوابة الموكل السرية</p>
+      </div>
+
+      <form id="staff-login-form" class="space-y-3.5">
         <div>
-          <h2 style="margin:0;font-size:19px;">دخول فريق المكتب</h2>
-          <div class="muted">نظام إدارة القضايا والجلسات وبوابة الموكلين</div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">البريد الإلكتروني أو اسم المستخدم *</label>
+          <input id="staff-login-username" type="text" required placeholder="admin@law.com أو admin" class="input-dark" autocomplete="username" />
         </div>
-      </div>
-      <form id="loginForm" style="display:grid;gap:10px;">
-        <input id="email" type="email" placeholder="البريد الإلكتروني" required />
-        <input id="password" type="password" placeholder="كلمة المرور" required />
-        <button type="submit">تسجيل الدخول</button>
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور *</label>
+          <input id="staff-login-password" type="password" required placeholder="••••••••" class="input-dark" autocomplete="current-password" />
+        </div>
+        <div id="staff-login-error" class="hidden text-xs p-3 rounded-xl bg-red-950/70 border border-red-700/50 text-red-200 text-center"></div>
+        <button type="submit" id="btn-staff-login-submit" class="w-full py-2.5 rounded-xl btn-gold text-sm cursor-pointer">دخول المكتب</button>
       </form>
-      <div id="loginErr" class="err"></div>
+
+      <div class="pt-3 border-t border-slate-800 space-y-2 text-center">
+        <button type="button" id="btn-auth-go-client-portal" class="w-full py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-emerald-300 border border-emerald-600/30 text-xs font-extrabold cursor-pointer">
+          دخول بوابة الموكل السرية (برقم القضية والكود)
+        </button>
+      </div>
     </div>
+  </section>
 
-    <!-- التطبيق بعد التحقق -->
-    <div id="appCard" class="hidden">
-      <div class="card topbar">
-        <div class="brand">
-          <span class="brand-badge">الميزان</span>
-          <div>
-            <strong id="userName"></strong>
-            <span id="userRole" class="pill" style="margin-right:6px;"></span>
-            <div id="liveStatus" class="muted">جاري تفعيل التحديث اللحظي...</div>
+  <div id="app-shell" class="flex flex-1 min-h-screen">
+    <div id="drawer-backdrop" class="fixed inset-0 bg-black/60 z-40 hidden lg:hidden no-print"></div>
+
+    <aside id="sidebar" class="fixed inset-y-0 right-0 z-50 w-72 bg-surface-900 border-l border-slate-800 flex flex-col transition-transform duration-200 translate-x-full lg:translate-x-0 no-print">
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="sidebar-logo" class="w-11 h-11 rounded-xl btn-gold flex items-center justify-center shrink-0 overflow-hidden text-lg font-extrabold">⚖</div>
+          <div class="min-w-0">
+            <div id="sidebar-office" class="text-base font-extrabold text-white truncate">الميزان</div>
+            <div id="sidebar-subtitle" class="text-xs text-gold-400 truncate">مكتب المحاماة والاستشارات</div>
           </div>
         </div>
-        <div class="row">
-          <a href="./index.html" target="_blank" style="text-decoration:none;">
-            <button type="button" class="secondary">بوابة الموكل</button>
-          </a>
-          <button id="exportJsonBtn" type="button" class="secondary">تصدير JSON</button>
-          <button id="logoutBtn" type="button" class="danger">خروج</button>
-        </div>
+        <button type="button" id="btn-close-drawer" class="lg:hidden px-2.5 py-1.5 rounded-lg bg-surface-800 text-slate-300 hover:text-white cursor-pointer">✕</button>
       </div>
 
-      <div class="grid-4" style="margin-bottom:14px;">
-        <div class="kpi">
-          <div class="label">إجمالي القضايا</div>
-          <div id="kpiCases" class="val">0</div>
+      <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto" aria-label="القائمة الرئيسية">
+        <button type="button" data-nav="dashboard" class="nav-item active w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-bold text-slate-200 hover:bg-surface-800 cursor-pointer">
+          <span>يومي في المحكمة</span><span class="text-xs opacity-70">01</span>
+        </button>
+        <button type="button" data-nav="cases" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-bold text-slate-200 hover:bg-surface-800 cursor-pointer">
+          <span>القضايا والملفات</span><span id="badge-cases" class="text-xs px-2 py-0.5 rounded-full bg-surface-800 text-gold-300">0</span>
+        </button>
+        <button type="button" data-nav="deadlines" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-bold text-slate-200 hover:bg-surface-800 cursor-pointer">
+          <span>المدد وحاسبة المواعيد</span><span class="text-xs opacity-70">03</span>
+        </button>
+        <button type="button" data-nav="myhr" data-perm-nav="viewSelfHR" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-bold text-slate-200 hover:bg-surface-800 cursor-pointer">
+          <span>حسابي وحضوري</span><span class="text-xs text-emerald-400">HR</span>
+        </button>
+        <button type="button" data-nav="accounting" data-perm-nav="viewFinance" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-bold text-slate-200 hover:bg-surface-800 cursor-pointer">
+          <span>الحسابات والمالية</span><span class="text-xs text-emerald-400">₪</span>
+        </button>
+        <button type="button" data-nav="reference" data-perm-nav="manageLaws" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-bold text-slate-200 hover:bg-surface-800 cursor-pointer">
+          <span>المرجع وتقسيم القوانين</span><span id="badge-laws" class="text-xs px-2 py-0.5 rounded-full bg-surface-800 text-amber-300">0</span>
+        </button>
+        <button type="button" data-nav="dropdowns" data-perm-nav="manageDropdowns" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-bold text-slate-200 hover:bg-surface-800 cursor-pointer">
+          <span>إدارة القوائم المنسدلة</span><span class="text-xs text-gold-400">☰</span>
+        </button>
+        <div class="pt-2 mt-2 border-t border-slate-800 space-y-1.5">
+          <button type="button" data-nav="staff" data-perm-nav="manageStaff" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-bold text-slate-200 hover:bg-surface-800 cursor-pointer">
+            <span>الموظفين والصلاحيات</span><span id="badge-staff" class="text-xs px-2 py-0.5 rounded-full bg-surface-800 text-sky-300">0</span>
+          </button>
+          <button type="button" data-nav="settings" data-perm-nav="editIdentity" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-bold text-slate-200 hover:bg-surface-800 cursor-pointer">
+            <span>إعدادات المكتب والهوية</span><span class="text-xs text-gold-400">★</span>
+          </button>
+          <button type="button" data-nav="portal" class="nav-item w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-transparent text-sm font-bold text-slate-200 hover:bg-surface-800 cursor-pointer">
+            <span>بوابة الموكل</span><span class="text-xs text-emerald-400">👁</span>
+          </button>
         </div>
-        <div class="kpi">
-          <div class="label">قضايا قيد النظر</div>
-          <div id="kpiActive" class="val">0</div>
-        </div>
-        <div class="kpi">
-          <div class="label">إجمالي الجلسات</div>
-          <div id="kpiHearings" class="val">0</div>
-        </div>
-        <div class="kpi">
-          <div class="label">أكواد الموكلين النشطة</div>
-          <div id="kpiCodes" class="val">0</div>
-        </div>
+      </nav>
+
+      <div class="p-4 border-t border-slate-800 bg-surface-950/50">
+        <div id="sidebar-lawyer-name" class="text-sm font-extrabold text-white truncate">أ. محمود عبد الرحمن</div>
+        <div id="sidebar-lawyer-title" class="text-xs text-slate-400 truncate">محامٍ بالنقض والدستورية</div>
+        <div id="sidebar-bar-num" class="text-[11px] text-gold-400 mt-1">قيد النقابة: 48291 نقض</div>
+        <div id="sidebar-session-user" class="text-[11px] text-emerald-400 mt-1.5 truncate">المستخدم: —</div>
+        <div id="sidebar-realtime-status" class="text-[10px] text-sky-300 mt-0.5 truncate">Supabase Realtime: جاري الاتصال...</div>
+        <button type="button" id="btn-staff-logout" class="mt-2.5 w-full py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900 text-red-200 border border-red-700/50 text-xs font-bold cursor-pointer">
+          تسجيل خروج الموظف
+        </button>
       </div>
+    </aside>
 
-      <div class="tabs">
-        <button type="button" data-tab="cases" class="secondary active">القضايا والجلسات</button>
-        <button type="button" data-tab="users" class="secondary">المستخدمون</button>
-        <button type="button" data-tab="permissions" class="secondary">الصلاحيات</button>
-        <button type="button" data-tab="finance" class="secondary">المالية</button>
-      </div>
-
-      <div id="globalNotice" class="msg"></div>
-      <div id="globalError" class="err"></div>
-
-      <!-- تبويب القضايا -->
-      <section id="tab-cases">
-        <div id="caseFormCard" class="card">
-          <h3 style="margin:0 0 10px;">إضافة / تعديل قضية</h3>
-          <form id="caseForm">
-            <input type="hidden" id="caseId" />
-            <div class="grid-3">
-              <input id="caseNumber" type="text" placeholder="رقم القضية (مثال: 2026/105)" required />
-              <input id="caseTitle" type="text" placeholder="عنوان القضية / الموضوع" required />
-              <select id="caseStatus">
-                <option value="قيد النظر">قيد النظر</option>
-                <option value="مؤجلة">مؤجلة</option>
-                <option value="حجزت للحكم">حجزت للحكم</option>
-                <option value="منتهية">منتهية</option>
-              </select>
-            </div>
-            <div style="margin-top:10px;">
-              <textarea id="caseSummary" placeholder="ملخص ظاهر للموكل في البوابة (قراءة فقط)"></textarea>
-            </div>
-            <div class="row" style="margin-top:10px;">
-              <button type="submit" id="saveCaseBtn">حفظ القضية</button>
-              <button type="button" id="resetCaseBtn" class="secondary">إفراغ النموذج</button>
-            </div>
-          </form>
+    <div class="flex-1 flex flex-col lg:mr-72 min-w-0">
+      <header class="sticky top-0 z-30 bg-surface-900/95 backdrop-blur border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-2 no-print">
+        <div class="flex items-center gap-2.5 flex-1 min-w-[200px]">
+          <button type="button" id="btn-open-drawer" class="lg:hidden px-3 py-2 rounded-xl bg-surface-800 text-gold-300 border border-slate-700 font-bold cursor-pointer">☰</button>
+          <input id="global-search" type="search" placeholder="بحث سريع: رقم القضية، السنة، الموكل، الخصم..." class="input-dark max-w-md" />
         </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="btn-sync-now" class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-bold text-gold-300 border border-slate-700 cursor-pointer">مزامنة سحابية</button>
+          <button type="button" id="btn-toggle-theme" class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-bold text-gold-300 border border-slate-700 cursor-pointer">☀️ نهاري</button>
+          <button type="button" id="btn-export-backup" class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-bold text-emerald-300 border border-slate-700 cursor-pointer">نسخ احتياطي</button>
+          <label class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-bold text-sky-300 border border-slate-700 cursor-pointer">
+            استعادة نسخة
+            <input id="import-backup-input" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+          <button type="button" id="btn-print-view" class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 text-xs font-bold text-slate-200 border border-slate-700 cursor-pointer">طباعة</button>
+          <button type="button" id="btn-open-add-case" class="px-4 py-2 rounded-xl btn-gold text-xs sm:text-sm cursor-pointer">+ قضية جديدة</button>
+        </div>
+      </header>
 
-        <div class="card">
-          <div class="topbar" style="margin-bottom:10px;">
-            <h3 style="margin:0;">سجل القضايا (تحديث لحظي)</h3>
-            <input id="searchInput" type="search" placeholder="بحث برقم القضية أو العنوان..." style="max-width:280px;" />
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="app-view space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-2xl font-extrabold text-white">يومي في المحكمة</h2>
+              <p id="today-arabic-date" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+            <button type="button" id="btn-reset-defaults-top" class="px-3 py-2 rounded-xl bg-surface-800 hover:bg-red-950/60 text-xs font-bold text-red-300 border border-red-800/40 cursor-pointer">استعادة البيانات الافتراضية</button>
           </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>رقم القضية</th>
-                  <th>العنوان</th>
-                  <th>الحالة</th>
-                  <th>كود الموكل</th>
-                  <th>آخر تحديث</th>
-                  <th>إجراءات</th>
-                </tr>
-              </thead>
-              <tbody id="casesBody"></tbody>
-            </table>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <button type="button" data-dash-filter="today" class="card p-4 text-right hover:border-gold-400/60 transition cursor-pointer"><div class="text-xs text-slate-400">جلسات اليوم</div><div id="kpi-today-hearings" class="text-3xl font-extrabold text-gold-400 mt-1">0</div></button>
+            <button type="button" data-dash-filter="urgent" class="card p-4 text-right hover:border-red-400/60 transition cursor-pointer"><div class="text-xs text-slate-400">قضايا ذات طعن / ميعاد حرج</div><div id="kpi-urgent-cases" class="text-3xl font-extrabold text-red-400 mt-1">0</div></button>
+            <button type="button" data-dash-filter="tasks" class="card p-4 text-right hover:border-sky-400/60 transition cursor-pointer"><div class="text-xs text-slate-400">مهام معلّقة</div><div id="kpi-pending-tasks" class="text-3xl font-extrabold text-sky-400 mt-1">0</div></button>
+            <button type="button" data-nav="staff" class="card p-4 text-right hover:border-emerald-400/60 transition cursor-pointer"><div class="text-xs text-slate-400">فريق العمل النشط</div><div id="kpi-active-staff" class="text-3xl font-extrabold text-emerald-400 mt-1">0</div></button>
           </div>
-
-          <!-- لوحة الجلسات وكود الدخول للقضية المحددة -->
-          <div id="caseDrawer" class="drawer hidden">
-            <div class="topbar" style="margin-bottom:10px;">
-              <div>
-                <strong id="drawerTitle">إدارة الجلسات وكود الموكل</strong>
-                <div id="drawerMeta" class="muted"></div>
-              </div>
-              <button type="button" id="closeDrawerBtn" class="secondary sm">إغلاق</button>
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="card p-5 lg:col-span-2 space-y-3">
+              <div class="flex items-center justify-between"><h3 class="text-base font-bold text-white">أحدث القضايا والملفات</h3><button type="button" data-nav="cases" class="text-xs font-bold text-gold-400 hover:underline cursor-pointer">عرض الكل ←</button></div>
+              <div id="dashboard-recent-cases" class="space-y-2.5"></div>
             </div>
-
-            <div class="grid-2" style="margin-bottom:12px;">
-              <div class="kpi">
-                <div class="label">كود دخول الموكل (للبوابة العامة)</div>
-                <div class="row" style="margin-top:8px;">
-                  <input id="drawerAccessCode" type="text" placeholder="كود الدخول" />
-                  <button type="button" id="genCodeBtn" class="secondary sm">توليد</button>
-                  <button type="button" id="saveCodeBtn" class="ok sm">حفظ الكود</button>
-                  <button type="button" id="copyCodeBtn" class="secondary sm">نسخ</button>
-                </div>
-              </div>
-              <form id="hearingForm" class="kpi">
-                <div class="label" style="margin-bottom:8px;">إضافة جلسة جديدة</div>
-                <div class="grid-3">
-                  <input id="hearingDate" type="date" required />
-                  <input id="hearingCourt" type="text" placeholder="المحكمة / الدائرة" required />
-                  <input id="hearingDecision" type="text" placeholder="القرار أو الملاحظة" />
-                </div>
-                <button type="submit" class="sm" style="margin-top:8px;">إضافة الجلسة</button>
+            <div class="card p-5 space-y-3">
+              <h3 class="text-base font-bold text-white">المهام التلقائية والمتابعة</h3>
+              <form id="dashboard-add-task-form" class="flex gap-2">
+                <input id="dash-new-task-title" type="text" required placeholder="إضافة مهمة جديدة..." class="input-dark text-xs" />
+                <button type="submit" class="px-3 py-2 rounded-xl btn-gold text-xs shrink-0 cursor-pointer">+ إضافة</button>
               </form>
+              <div id="dashboard-tasks-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
             </div>
+          </div>
+        </section>
 
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr><th>التاريخ</th><th>المحكمة</th><th>القرار</th><th>حذف</th></tr>
+        <!-- VIEW 2: CASES -->
+        <section id="view-cases" class="app-view hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-2xl font-extrabold text-white">القضايا والملفات</h2><p class="text-xs text-slate-400">مزامنة مباشرة مع Supabase (cases & hearings)</p></div>
+            <div class="flex flex-wrap gap-2"><select id="filter-status" class="input-dark !w-auto"></select><select id="filter-degree" class="input-dark !w-auto"></select></div>
+          </div>
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-sm">
+                <thead class="bg-surface-950/70 text-slate-400 text-xs border-b border-slate-800">
+                  <tr><th class="px-4 py-3">القضية / السنة</th><th class="px-4 py-3">النوع والمحكمة</th><th class="px-4 py-3">الموكل / الخصم</th><th class="px-4 py-3">المسؤول</th><th class="px-4 py-3">الجلسة القادمة</th><th class="px-4 py-3">الحالة</th><th class="px-4 py-3 text-center">إجراءات</th></tr>
                 </thead>
-                <tbody id="hearingsBody"></tbody>
+                <tbody id="cases-tbody" class="divide-y divide-slate-800/70"></tbody>
               </table>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <!-- تبويب المستخدمون -->
-      <section id="tab-users" class="card hidden">
-        <h3 style="margin:0 0 10px;">فريق المكتب (profiles)</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>الاسم</th><th>الدور</th><th>الحالة</th><th>المعرف</th></tr></thead>
-            <tbody id="usersBody"></tbody>
-          </table>
-        </div>
-      </section>
+        <!-- VIEW 3: DEADLINES -->
+        <section id="view-deadlines" class="app-view hidden space-y-6">
+          <div><h2 class="text-2xl font-extrabold text-white">المدد وحاسبة المواعيد الإجرائية</h2></div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form id="deadline-calc-form" class="card p-5 lg:col-span-5 space-y-4">
+              <div><label class="block text-xs font-bold text-slate-300 mb-1">القضية المرتبطة</label><select id="calc-case-id" class="input-dark"></select></div>
+              <div><label class="block text-xs font-bold text-slate-300 mb-1">عنوان الميعاد</label><input id="calc-title" type="text" required value="ميعاد استئناف / طعن" class="input-dark" /></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div><label class="block text-xs font-bold text-slate-300 mb-1">تاريخ البدء</label><input id="calc-start" type="date" required class="input-dark" /></div>
+                <div><label class="block text-xs font-bold text-slate-300 mb-1">عدد الأيام</label><input id="calc-days" type="number" min="1" required value="40" class="input-dark" /></div>
+              </div>
+              <div class="flex gap-2">
+                <button type="submit" class="flex-1 py-2.5 rounded-xl btn-gold text-xs cursor-pointer">احسب الميعاد</button>
+                <button type="button" id="btn-save-calc-deadline" class="px-4 py-2.5 rounded-xl bg-surface-800 text-xs font-bold text-emerald-300 border border-slate-700 cursor-pointer">حفظ</button>
+              </div>
+            </form>
+            <div class="lg:col-span-7 space-y-4">
+              <div class="card p-5 space-y-3">
+                <div class="text-xs text-slate-400">نتيجة الحساب</div>
+                <div id="calc-result-title" class="text-lg font-extrabold text-white">اختر التاريخ ونوع الميعاد</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div class="bg-surface-950 p-3 rounded-xl border border-slate-800"><div class="text-[11px] text-slate-400">آخر يوم</div><div id="calc-res-date" class="text-sm font-extrabold text-gold-400 mt-1">—</div></div>
+                  <div class="bg-surface-950 p-3 rounded-xl border border-slate-800"><div class="text-[11px] text-slate-400">اليوم</div><div id="calc-res-day" class="text-sm font-bold text-white mt-1">—</div></div>
+                  <div class="bg-surface-950 p-3 rounded-xl border border-slate-800"><div class="text-[11px] text-slate-400">المتبقي</div><div id="calc-res-rem" class="text-sm font-extrabold text-emerald-400 mt-1">—</div></div>
+                </div>
+                <div id="calc-weekend-warn" class="hidden text-xs p-3 rounded-xl bg-amber-950/60 border border-amber-600/40 text-amber-200"></div>
+              </div>
+              <div class="card p-5 space-y-2.5"><h3 class="text-sm font-bold text-white">المواعيد المحفوظة</h3><div id="saved-deadlines-list" class="space-y-2"></div></div>
+            </div>
+          </div>
+        </section>
 
-      <!-- تبويب الصلاحيات -->
-      <section id="tab-permissions" class="card hidden">
-        <h3 style="margin:0 0 10px;">إدارة صلاحيات الموظفين</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>المستخدم</th>
-                <th>إدارة المستخدمين</th>
-                <th>إدارة الصلاحيات</th>
-                <th>تعديل القضايا</th>
-                <th>حذف القضايا</th>
-                <th>عرض المالية</th>
-                <th>حفظ</th>
-              </tr>
-            </thead>
-            <tbody id="permissionsBody"></tbody>
-          </table>
-        </div>
-      </section>
+        <!-- VIEW 3.5: MY HR -->
+        <section id="view-myhr" class="app-view hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-2xl font-extrabold text-white">حسابي الشخصي (المرتب والحضور والانصراف)</h2></div>
+            <div class="flex gap-2">
+              <button type="button" id="btn-myhr-checkin" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer">تسجيل حضور الآن</button>
+              <button type="button" id="btn-myhr-checkout" class="px-4 py-2 rounded-xl bg-amber-700 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">تسجيل انصراف الآن</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="card p-4"><div class="text-xs text-slate-400">المرتب الأساسي</div><div id="myhr-salary" class="text-xl font-extrabold text-white mt-1">0 ج.م</div></div>
+            <div class="card p-4"><div class="text-xs text-slate-400">المكافآت</div><div id="myhr-bonus" class="text-xl font-extrabold text-emerald-400 mt-1">0 ج.م</div></div>
+            <div class="card p-4"><div class="text-xs text-slate-400">السلف</div><div id="myhr-advance" class="text-xl font-extrabold text-amber-300 mt-1">0 ج.م</div></div>
+            <div class="card p-4"><div class="text-xs text-slate-400">الخصومات</div><div id="myhr-deduction" class="text-xl font-extrabold text-red-400 mt-1">0 ج.م</div></div>
+            <div class="card p-4"><div class="text-xs text-slate-400">الصافي المتبقي لك</div><div id="myhr-due" class="text-xl font-extrabold text-sky-400 mt-1">0 ج.م</div></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card p-5 space-y-3"><h3 class="text-sm font-bold text-gold-400">سجل الحضور والانصراف الخاص بك</h3><div id="myhr-attendance-list" class="space-y-2 max-h-80 overflow-y-auto"></div></div>
+            <div class="card p-5 space-y-3"><h3 class="text-sm font-bold text-emerald-300">حركات المرتب والمكافآت والسلف والخصومات</h3><div id="myhr-entries-list" class="space-y-2 max-h-80 overflow-y-auto"></div></div>
+          </div>
+        </section>
 
-      <!-- تبويب المالية -->
-      <section id="tab-finance" class="card hidden">
-        <h3 style="margin:0 0 10px;">الملخص المالي</h3>
-        <p class="muted">هذا التبويب يظهر فقط لمن يملك صلاحية <code>can_view_finance</code>. يمكنك ربطه بجدول الأتعاب/الدفعات عند إضافته في Supabase.</p>
-      </section>
+        <!-- VIEW 4: ACCOUNTING -->
+        <section id="view-accounting" class="app-view hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-2xl font-extrabold text-white">الحسابات والداشبورد المالي</h2></div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-acc-tab="overview" class="acc-tab px-4 py-2 rounded-xl btn-gold text-xs cursor-pointer">الداشبورد المالي</button>
+              <button type="button" data-acc-tab="fees" class="acc-tab px-4 py-2 rounded-xl bg-surface-800 text-xs font-bold text-slate-200 border border-slate-700 cursor-pointer">أتعاب الموكلين</button>
+              <button type="button" data-acc-tab="payroll" class="acc-tab px-4 py-2 rounded-xl bg-surface-800 text-xs font-bold text-slate-200 border border-slate-700 cursor-pointer">رواتب وسلف ومكافآت</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card p-4"><div class="text-xs text-slate-400">إجمالي المحصّل</div><div id="acc-kpi-collected" class="text-2xl font-extrabold text-emerald-400 mt-1">0 ج.م</div></div>
+            <div class="card p-4"><div class="text-xs text-slate-400">المتبقي عند الموكلين</div><div id="acc-kpi-receivable" class="text-2xl font-extrabold text-gold-400 mt-1">0 ج.م</div></div>
+            <div class="card p-4"><div class="text-xs text-slate-400">التزامات الموظفين</div><div id="acc-kpi-payroll-due" class="text-2xl font-extrabold text-red-400 mt-1">0 ج.م</div></div>
+            <div class="card p-4"><div class="text-xs text-slate-400">صافي الموقف المالي</div><div id="acc-kpi-net" class="text-2xl font-extrabold text-sky-400 mt-1">0 ج.م</div></div>
+          </div>
+          <div id="acc-panel-overview" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="card p-5 space-y-3"><h3 class="text-base font-bold text-emerald-300">ملخص أتعاب الموكلين</h3><div id="acc-overview-fees" class="space-y-2 text-xs"></div></div>
+            <div class="card p-5 space-y-3"><h3 class="text-base font-bold text-gold-400">ملخص مستحقات الموظفين</h3><div id="acc-overview-payroll" class="space-y-2 text-xs"></div></div>
+          </div>
+          <div id="acc-panel-fees" class="hidden card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-right text-sm">
+                <thead class="bg-surface-950/70 text-slate-400 text-xs border-b border-slate-800"><tr><th class="px-4 py-3">القضية</th><th class="px-4 py-3">الموكل</th><th class="px-4 py-3">المتفق</th><th class="px-4 py-3">المحصّل</th><th class="px-4 py-3">المتبقي</th><th class="px-4 py-3 text-center">إجراء</th></tr></thead>
+                <tbody id="acc-fees-tbody" class="divide-y divide-slate-800/70"></tbody>
+              </table>
+            </div>
+          </div>
+          <div id="acc-panel-payroll" class="hidden space-y-6">
+            <form id="payroll-entry-form" class="card p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+              <div><label class="block text-xs font-bold text-slate-300 mb-1">الموظف</label><select id="pe-staff-id" class="input-dark"></select></div>
+              <div><label class="block text-xs font-bold text-slate-300 mb-1">النوع</label><select id="pe-type" class="input-dark"><option value="salary">صرف راتب</option><option value="bonus">مكافأة / حافز</option><option value="advance">سلفة</option><option value="deduction">خصم / جزاء</option></select></div>
+              <div><label class="block text-xs font-bold text-slate-300 mb-1">المبلغ (ج.م)</label><input id="pe-amount" type="number" min="1" required class="input-dark" /></div>
+              <div><label class="block text-xs font-bold text-slate-300 mb-1">ملاحظة</label><input id="pe-note" type="text" class="input-dark" /></div>
+              <button type="submit" class="py-2.5 px-4 rounded-xl btn-gold text-xs cursor-pointer">تسجيل حركة</button>
+            </form>
+            <div class="card overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-right text-sm">
+                  <thead class="bg-surface-950/70 text-slate-400 text-xs border-b border-slate-800"><tr><th class="px-4 py-3">الموظف</th><th class="px-4 py-3">المرتب الأساسي</th><th class="px-4 py-3">المكافآت</th><th class="px-4 py-3">السلف</th><th class="px-4 py-3">الخصومات</th><th class="px-4 py-3">المنصرف</th><th class="px-4 py-3">المتبقي له</th></tr></thead>
+                  <tbody id="acc-payroll-summary-tbody" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card p-5 space-y-2.5"><h3 class="text-sm font-bold text-white">سجل الحركات</h3><div id="acc-payroll-entries-list" class="space-y-2"></div></div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: REFERENCE -->
+        <section id="view-reference" class="app-view hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-2xl font-extrabold text-white">المرجع القانوني وتقسيم القوانين</h2></div>
+            <div class="flex flex-wrap gap-2">
+              <input id="ref-search" type="search" placeholder="ابحث في القوانين والمواد..." class="input-dark !w-60" />
+              <select id="ref-category" class="input-dark !w-auto"><option value="all">كل التصنيفات</option><option value="الدستور">الدستور</option><option value="القوانين">القوانين</option><option value="الأحكام والمبادئ">الأحكام والمبادئ</option></select>
+            </div>
+          </div>
+          <div class="card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-extrabold text-gold-400">رفع صفحات القانون وتقسيمها تلقائيًا مادة بمادة</h3>
+              <label class="px-3.5 py-1.5 rounded-xl bg-surface-800 text-xs font-bold text-emerald-300 border border-emerald-700/40 cursor-pointer">
+                رفع ملف نصي أو PDF (.txt, .pdf)
+                <input id="ref-law-file-input" type="file" accept=".txt,.md,text/plain,.pdf,application/pdf" class="hidden" />
+              </label>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-xs font-bold text-slate-300 mb-1">اختر القانون</label><select id="ref-law-name-select" class="input-dark"></select></div>
+              <div><label class="block text-xs font-bold text-slate-300 mb-1">التصنيف</label><select id="ref-law-category-select" class="input-dark"><option value="القوانين">القوانين</option><option value="الدستور">الدستور</option><option value="الأحكام والمبادئ">الأحكام والمبادئ</option></select></div>
+            </div>
+            <textarea id="ref-law-pages-input" rows="5" class="input-dark leading-relaxed" placeholder="الصق صفحات القانون هنا..."></textarea>
+            <div class="flex justify-end"><button type="button" id="btn-ref-split-save" class="px-5 py-2.5 rounded-xl btn-gold text-xs cursor-pointer">تقسيم وإضافة المواد</button></div>
+          </div>
+          <div id="reference-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- VIEW 6: DROPDOWNS -->
+        <section id="view-dropdowns" class="app-view hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-2xl font-extrabold text-white">إدارة القوائم المنسدلة</h2></div>
+            <select id="dd-list-select" class="input-dark !w-72"></select>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form id="dd-add-form" class="card p-5 lg:col-span-5 space-y-3 h-fit">
+              <h3 class="text-sm font-bold text-gold-400">إضافة عنصر جديد</h3>
+              <input id="dd-new-item" type="text" required placeholder="مثال: قانون العمل" class="input-dark" />
+              <button type="submit" class="w-full py-2.5 rounded-xl btn-gold text-xs cursor-pointer">+ إضافة للقائمة</button>
+            </form>
+            <div class="card p-5 lg:col-span-7 space-y-2.5">
+              <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">عناصر القائمة</h3><span id="dd-current-count" class="text-xs text-gold-400 font-bold">0 عنصر</span></div>
+              <div id="dd-items-list" class="space-y-2"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: STAFF -->
+        <section id="view-staff" class="app-view hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-2xl font-extrabold text-white">الموظفين والصلاحيات</h2></div>
+            <button type="button" id="btn-open-add-staff" class="px-4 py-2.5 rounded-xl btn-gold text-sm cursor-pointer">+ إضافة موظف</button>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="card p-4"><div class="text-xs text-slate-400">إجمالي الموظفين</div><div id="staff-kpi-total" class="text-2xl font-extrabold text-white mt-1">0</div></div>
+            <div class="card p-4"><div class="text-xs text-slate-400">النشطون</div><div id="staff-kpi-active" class="text-2xl font-extrabold text-emerald-400 mt-1">0</div></div>
+            <div class="card p-4"><div class="text-xs text-slate-400">المحامون</div><div id="staff-kpi-lawyers" class="text-2xl font-extrabold text-gold-400 mt-1">0</div></div>
+            <div class="card p-4"><div class="text-xs text-slate-400">الإداريون</div><div id="staff-kpi-admin" class="text-2xl font-extrabold text-sky-400 mt-1">0</div></div>
+          </div>
+          <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+            <div id="staff-cards" class="xl:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <div class="card p-5 space-y-3 max-h-[540px] overflow-y-auto"><h3 class="text-sm font-bold text-gold-400">سجل نشاط المكتب</h3><div id="activity-log-list" class="space-y-2"></div></div>
+          </div>
+        </section>
+
+        <!-- VIEW 8: SETTINGS -->
+        <section id="view-settings" class="app-view hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="text-2xl font-extrabold text-white">إعدادات المكتب والهوية</h2></div>
+            <button type="button" id="btn-reset-defaults-settings" class="px-3.5 py-2 rounded-xl bg-red-950/70 text-red-200 border border-red-700/50 text-xs font-bold cursor-pointer">استعادة البيانات الافتراضية</button>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form id="settings-form" class="card p-6 lg:col-span-7 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><label class="block text-xs font-bold text-slate-300 mb-1">اسم المحامي صاحب التطبيق *</label><input id="set-lawyer-name" type="text" required class="input-dark" /></div>
+                <div><label class="block text-xs font-bold text-slate-300 mb-1">الصفة / اللقب المهني</label><input id="set-lawyer-title" type="text" class="input-dark" /></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><label class="block text-xs font-bold text-slate-300 mb-1">اسم المكتب *</label><input id="set-office-name" type="text" required class="input-dark" /></div>
+                <div><label class="block text-xs font-bold text-slate-300 mb-1">رقم القيد بالنقابة</label><input id="set-bar-number" type="text" class="input-dark" /></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><label class="block text-xs font-bold text-slate-300 mb-1">رقم الهاتف</label><input id="set-phone" type="text" class="input-dark" /></div>
+                <div><label class="block text-xs font-bold text-slate-300 mb-1">العنوان</label><input id="set-address" type="text" class="input-dark" /></div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div><label class="block text-xs font-bold text-slate-300 mb-1">واتساب الأدمن للإشعارات</label><input id="set-admin-wa" type="text" class="input-dark" /></div>
+                <div><label class="block text-xs font-bold text-slate-300 mb-1">بادئة كود الموكل العشوائي</label><input id="set-portal-prefix" type="text" class="input-dark font-mono" /></div>
+              </div>
+              <label class="flex items-center gap-2 text-xs text-emerald-300 cursor-pointer">
+                <input id="set-wa-auto" type="checkbox" checked class="accent-emerald-400" />
+                <span>إظهار نافذة إشعار واتساب للأدمن والموكل تلقائيًا عند إنشاء قضية جديدة</span>
+              </label>
+              <div class="pt-2 flex justify-end"><button type="submit" class="px-6 py-2.5 rounded-xl btn-gold text-sm cursor-pointer">حفظ الهوية</button></div>
+            </form>
+            <div class="card p-5 lg:col-span-5 space-y-4 h-fit">
+              <h3 class="text-sm font-bold text-gold-400">شعار المكتب (Logo)</h3>
+              <div class="flex items-center gap-4">
+                <div id="settings-logo-preview" class="w-20 h-20 rounded-2xl btn-gold flex items-center justify-center overflow-hidden shrink-0 text-2xl font-extrabold">⚖</div>
+                <div class="space-y-2 flex-1">
+                  <label class="inline-flex items-center px-3.5 py-2 rounded-xl bg-surface-800 text-xs font-bold text-slate-100 border border-slate-700 cursor-pointer">رفع صورة شعار<input id="set-logo-file" type="file" accept="image/*" class="hidden" /></label>
+                  <button type="button" id="btn-remove-logo" class="block text-xs font-bold text-red-300 hover:underline cursor-pointer">استعادة الشعار الافتراضي</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 9: PORTAL -->
+        <section id="view-portal" class="app-view hidden space-y-5">
+          <div class="card p-4 flex flex-wrap items-center justify-between gap-3 border-emerald-600/30">
+            <div><h2 id="portal-office-title" class="text-lg font-extrabold text-emerald-300">بوابة الموكل السرية</h2><p class="text-xs text-slate-400">دخول سري عبر RPC الآمن (get_client_case_portal)</p></div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-portal-logout" class="hidden px-4 py-2 rounded-xl bg-red-950/70 text-red-200 border border-red-700/50 text-xs font-bold cursor-pointer">تسجيل خروج</button>
+              <button type="button" id="btn-portal-back-office" class="px-3.5 py-2 rounded-xl bg-surface-800 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer">العودة للمكتب</button>
+            </div>
+          </div>
+          <form id="portal-login-form" class="card max-w-md mx-auto p-6 space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-bold text-slate-300 mb-1">رقم القضية *</label><input id="portal-login-number" type="text" required class="input-dark text-center" /></div>
+              <div><label class="block text-xs font-bold text-slate-300 mb-1">السنة *</label><input id="portal-login-year" type="text" required class="input-dark text-center" /></div>
+            </div>
+            <div><label class="block text-xs font-bold text-slate-300 mb-1">الكود السري للموكل *</label><input id="portal-login-code" type="password" required class="input-dark text-center" /></div>
+            <div id="portal-login-error" class="hidden text-xs p-3 rounded-xl bg-red-950/70 border border-red-700/50 text-red-200 text-center"></div>
+            <button type="submit" class="w-full py-2.5 rounded-xl btn-gold text-sm cursor-pointer">دخول آمن إلى قضيتي</button>
+          </form>
+          <div id="portal-card" class="hidden card max-w-3xl mx-auto overflow-hidden"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL 1: ADD / EDIT CASE -->
+  <div id="case-form-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true">
+    <div class="card w-full max-w-2xl max-h-[92vh] overflow-y-auto p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 id="case-form-title" class="text-lg font-extrabold text-white">إضافة قضية جديدة</h3>
+        <button type="button" data-close-modal="case-form-modal" class="px-2.5 py-1 rounded-lg bg-surface-800 text-slate-300 cursor-pointer">✕</button>
+      </div>
+      <form id="case-form" class="space-y-4">
+        <input type="hidden" id="case-edit-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="block text-xs font-bold mb-1">رقم القضية *</label><input id="cf-number" type="text" required class="input-dark" /></div>
+          <div><label class="block text-xs font-bold mb-1">السنة *</label><input id="cf-year" type="text" required value="2026" class="input-dark" /></div>
+          <div><label class="block text-xs font-bold mb-1">الحالة</label><select id="cf-status" class="input-dark"></select></div>
+        </div>
+        <div><label class="block text-xs font-bold mb-1">موضوع الدعوى *</label><input id="cf-title" type="text" required class="input-dark" /></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="block text-xs font-bold mb-1">نوع القضية</label><select id="cf-type" class="input-dark"></select></div>
+          <div><label class="block text-xs font-bold mb-1">الدرجة</label><select id="cf-degree" class="input-dark"></select></div>
+          <div><label class="block text-xs font-bold mb-1">صفة الموكل</label><select id="cf-client-role" class="input-dark"></select></div>
+        </div>
+        <div><label class="block text-xs font-bold mb-1">المحكمة *</label><input id="cf-court" type="text" required class="input-dark" /></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold mb-1">الموكل *</label><input id="cf-client" type="text" required class="input-dark" /></div>
+          <div><label class="block text-xs font-bold mb-1">الخصم *</label><input id="cf-opponent" type="text" required class="input-dark" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold mb-1">واتساب الموكل</label><input id="cf-client-phone" type="text" class="input-dark" /></div>
+          <div><label class="block text-xs font-bold mb-1">كود دخول الموكل</label><input id="cf-portal-code" type="text" readonly class="input-dark font-mono text-emerald-300" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="block text-xs font-bold mb-1">الجلسة القادمة</label><input id="cf-next-hearing" type="date" class="input-dark" /></div>
+          <div><label class="block text-xs font-bold mb-1">الأتعاب المتفق عليها</label><input id="cf-fee" type="number" min="0" value="20000" class="input-dark" /></div>
+          <div><label class="block text-xs font-bold mb-1">الموظف المسؤول</label><select id="cf-staff" class="input-dark"></select></div>
+        </div>
+        <div><label class="block text-xs font-bold mb-1">ملاحظات داخلية</label><textarea id="cf-notes" rows="2" class="input-dark"></textarea></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="case-form-modal" class="px-4 py-2 rounded-xl bg-surface-800 text-xs font-bold cursor-pointer">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl btn-gold text-xs cursor-pointer">حفظ القضية</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: UNIFIED CASE FILE -->
+  <div id="case-file-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true">
+    <div class="card w-full max-w-4xl max-h-[92vh] overflow-y-auto p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <div id="cfm-badge" class="text-xs font-extrabold text-gold-400"></div>
+          <h3 id="cfm-title" class="text-lg font-extrabold text-white mt-0.5"></h3>
+          <div id="cfm-meta" class="text-xs text-slate-400 mt-0.5"></div>
+        </div>
+        <button type="button" data-close-modal="case-file-modal" class="px-2.5 py-1 rounded-lg bg-surface-800 text-slate-300 cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-wrap gap-1.5 border-b border-slate-800 pb-3">
+        <button type="button" data-ctab="info" class="ctab px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">البيانات</button>
+        <button type="button" data-ctab="sessions" class="ctab px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">الجلسات والقرارات</button>
+        <button type="button" data-ctab="laws" class="ctab px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">القوانين المرتبطة</button>
+        <button type="button" data-ctab="docs" class="ctab px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">المستندات</button>
+        <button type="button" data-ctab="deadlines" class="ctab px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">المدد</button>
+        <button type="button" data-ctab="finance" class="ctab px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">المالية والأتعاب</button>
+      </div>
+      <div id="cfm-body" class="space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: ADD / EDIT STAFF -->
+  <div id="staff-modal" class="modal-backdrop no-print" role="dialog" aria-modal="true">
+    <div class="card w-full max-w-xl max-h-[92vh] overflow-y-auto p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 id="staff-modal-title" class="text-lg font-extrabold text-white">إضافة موظف جديد</h3>
+        <button type="button" data-close-modal="staff-modal" class="px-2.5 py-1 rounded-lg bg-surface-800 text-slate-300 cursor-pointer">✕</button>
+      </div>
+      <form id="staff-form" class="space-y-4">
+        <input type="hidden" id="sf-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold mb-1">الاسم الكامل *</label><input id="sf-name" type="text" required class="input-dark" /></div>
+          <div><label class="block text-xs font-bold mb-1">الدور الوظيفي</label><select id="sf-role" class="input-dark"></select></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label class="block text-xs font-bold mb-1">اسم المستخدم *</label><input id="sf-username" type="text" required class="input-dark font-mono" /></div>
+          <div><label class="block text-xs font-bold mb-1">كلمة المرور *</label><input id="sf-password" type="text" required class="input-dark font-mono" value="1234" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div><label class="block text-xs font-bold mb-1">الهاتف *</label><input id="sf-phone" type="text" required class="input-dark" /></div>
+          <div><label class="block text-xs font-bold mb-1">المرتب الشهري (ج.م)</label><input id="sf-salary" type="number" min="0" value="5000" class="input-dark" /></div>
+          <div><label class="block text-xs font-bold mb-1">الحالة</label><select id="sf-status" class="input-dark"><option value="نشط">نشط</option><option value="موقوف">موقوف</option></select></div>
+        </div>
+        <div><div class="text-xs font-bold text-gold-400 mb-2">الصلاحيات</div><div id="sf-perms-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="staff-modal" class="px-4 py-2 rounded-xl bg-surface-800 text-xs font-bold cursor-pointer">إلغاء</button>
+          <button type="submit" class="px-5 py-2 rounded-xl btn-gold text-xs cursor-pointer">حفظ الموظف</button>
+        </div>
+      </form>
     </div>
   </div>
 
   <script type="module">
     import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-    import { loadCurrentUserGuard, enforceAdminUI, subscribeCasesRealtime } from "./js/guard.js";
+    import { loadCurrentUserGuard, subscribeCasesRealtime } from "./js/guard.js";
 
     const SUPABASE_URL = "https://ckgstxbyfvhpzeorifvn.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrZ3N0eGJ5ZnZocHplb3JpZnZuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0ODIwNDUsImV4cCI6MjExNDA1ODA0NX0.XOexD2JQOcUAY5ntoIjhEUvEISVbAYifbrvh04JmoEU";
     const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-    const state = {
-      guard: null,
-      cases: [],
-      hearings: [],
-      accessMap: new Map(),
-      users: [],
-      permissions: [],
-      selectedCaseId: null,
-      realtimeSub: null,
-    };
+    const STORAGE_KEY = 'al_mizan_lawyer_v6';
+    const THEME_KEY = 'al_mizan_theme';
+    const OWNER_UUID = '81027926-f2c0-407b-8b26-4faecb5fa4bf';
 
-    const $ = (id) => document.getElementById(id);
+    const PERMISSIONS = [
+      { key: 'addCases', label: 'إضافة وتعديل القضايا' },
+      { key: 'manageTasks', label: 'إدارة المهام والمتابعة' },
+      { key: 'viewSelfHR', label: 'عرض مرتبه وحضوره ومكافآته وخصوماته وسلفه' },
+      { key: 'viewFinance', label: 'الاطلاع على الحسابات والمالية' },
+      { key: 'manageLaws', label: 'إدارة وتقسيم القوانين' },
+      { key: 'manageDropdowns', label: 'إدارة القوائم المنسدلة' },
+      { key: 'manageStaff', label: 'إدارة الموظفين والصلاحيات' },
+      { key: 'editIdentity', label: 'تعديل الهوية والشعار' }
+    ];
 
-    function notify(text, isError = false) {
-      $("globalNotice").textContent = isError ? "" : text;
-      $("globalError").textContent = isError ? text : "";
+    const DROPDOWN_META = [
+      { key: 'caseTypes', label: 'أنواع القضايا' },
+      { key: 'degrees', label: 'درجات التقاضي والمحاكم' },
+      { key: 'clientRoles', label: 'صفات الموكلين' },
+      { key: 'caseStatuses', label: 'حالات القضايا' },
+      { key: 'taskTypes', label: 'أنواع المهام والإجراءات' },
+      { key: 'staffRoles', label: 'أدوار الموظفين' },
+      { key: 'lawsList', label: 'القوانين (لتقسيم المواد)' }
+    ];
+
+    function isoOffset(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return d.toISOString().slice(0, 10);
     }
 
-    function escapeHtml(v) {
-      return String(v ?? "")
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
-    }
-
-    function generateAccessCode() {
-      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let out = "MZ-";
-      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
-      return out;
-    }
-
-    function switchTab(tabName) {
-      document.querySelectorAll("[data-tab]").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.tab === tabName);
-      });
-      ["cases", "users", "permissions", "finance"].forEach((t) => {
-        const el = $("tab-" + t);
-        if (el) el.classList.toggle("hidden", t !== tabName);
-      });
-    }
-
-    document.querySelectorAll("[data-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-    });
-
-    async function loadAllData() {
-      const [casesRes, hearingsRes, accessRes] = await Promise.all([
-        supabase.from("cases").select("id, case_number, title, status, summary_for_client, updated_at").order("updated_at", { ascending: false }),
-        supabase.from("hearings").select("id, case_id, hearing_date, court, decision").order("hearing_date", { ascending: false }),
-        supabase.from("client_access").select("*"),
-      ]);
-
-      if (casesRes.error) notify("تعذر تحميل القضايا: " + casesRes.error.message, true);
-      state.cases = casesRes.data || [];
-      state.hearings = hearingsRes.data || [];
-
-      state.accessMap.clear();
-      (accessRes.data || []).forEach((row) => {
-        state.accessMap.set(row.case_id, row);
-      });
-
-      $("kpiCases").textContent = state.cases.length;
-      $("kpiActive").textContent = state.cases.filter((c) => c.status !== "منتهية").length;
-      $("kpiHearings").textContent = state.hearings.length;
-      $("kpiCodes").textContent = state.accessMap.size;
-
-      renderCases();
-      if (state.selectedCaseId) renderDrawer(state.selectedCaseId);
-
-      if (state.guard?.permissions?.can_manage_users || state.guard?.profile?.role === "owner") {
-        await loadUsersAndPermissions();
-      }
-    }
-
-    function getCodeFromAccessRow(row) {
-      if (!row) return "";
-      return row.access_code ?? row.code ?? row.pin ?? "";
-    }
-
-    function renderCases() {
-      const q = ($("searchInput").value || "").trim().toLowerCase();
-      const canEdit = Boolean(state.guard?.permissions?.can_edit_cases || state.guard?.profile?.role === "owner");
-      const canDelete = Boolean(state.guard?.permissions?.can_delete_cases || state.guard?.profile?.role === "owner");
-
-      $("caseFormCard").classList.toggle("hidden", !canEdit);
-
-      const list = state.cases.filter((c) =>
-        !q ||
-        String(c.case_number || "").toLowerCase().includes(q) ||
-        String(c.title || "").toLowerCase().includes(q)
-      );
-
-      $("casesBody").innerHTML = list.length
-        ? list.map((c) => {
-            const code = getCodeFromAccessRow(state.accessMap.get(c.id));
-            return `
-              <tr>
-                <td><strong>${escapeHtml(c.case_number)}</strong></td>
-                <td>
-                  <div>${escapeHtml(c.title)}</div>
-                  <div class="muted">${escapeHtml(c.summary_for_client || "")}</div>
-                </td>
-                <td><span class="pill">${escapeHtml(c.status || "قيد النظر")}</span></td>
-                <td>${code ? `<code>${escapeHtml(code)}</code>` : `<span class="muted">غير محدد</span>`}</td>
-                <td class="muted">${c.updated_at ? new Date(c.updated_at).toLocaleString("ar-EG") : "-"}</td>
-                <td>
-                  <div class="row">
-                    <button type="button" class="secondary sm" data-open-drawer="${c.id}">الجلسات / الكود</button>
-                    ${canEdit ? `<button type="button" class="warn sm" data-edit-case="${c.id}">تعديل</button>` : ""}
-                    ${canDelete ? `<button type="button" class="danger sm" data-del-case="${c.id}">حذف</button>` : ""}
-                  </div>
-                </td>
-              </tr>
-            `;
-          }).join("")
-        : `<tr><td colspan="6" class="muted">لا توجد قضايا مطابقة.</td></tr>`;
-    }
-
-    function renderDrawer(caseId) {
-      const c = state.cases.find((item) => item.id === caseId);
-      if (!c) return;
-      state.selectedCaseId = caseId;
-      $("caseDrawer").classList.remove("hidden");
-      $("drawerTitle").textContent = `قضية رقم ${c.case_number} — ${c.title}`;
-      $("drawerMeta").textContent = `الحالة: ${c.status || "قيد النظر"}`;
-
-      const accessRow = state.accessMap.get(caseId);
-      $("drawerAccessCode").value = getCodeFromAccessRow(accessRow);
-
-      const caseHearings = state.hearings.filter((h) => h.case_id === caseId);
-      $("hearingsBody").innerHTML = caseHearings.length
-        ? caseHearings.map((h) => `
-            <tr>
-              <td>${escapeHtml(h.hearing_date || "-")}</td>
-              <td>${escapeHtml(h.court || "-")}</td>
-              <td>${escapeHtml(h.decision || "بانتظار القرار")}</td>
-              <td><button type="button" class="danger sm" data-del-hearing="${h.id}">حذف</button></td>
-            </tr>
-          `).join("")
-        : `<tr><td colspan="4" class="muted">لا توجد جلسات مسجلة لهذه القضية.</td></tr>`;
-    }
-
-    async function loadUsersAndPermissions() {
-      const [uRes, pRes] = await Promise.all([
-        supabase.from("profiles").select("id, full_name, role, is_active").order("full_name"),
-        supabase.from("user_permissions").select("user_id, can_manage_users, can_manage_permissions, can_edit_cases, can_delete_cases, can_view_finance"),
-      ]);
-      state.users = uRes.data || [];
-      state.permissions = pRes.data || [];
-
-      $("usersBody").innerHTML = state.users.map((u) => `
-        <tr>
-          <td>${escapeHtml(u.full_name || "-")}</td>
-          <td><span class="pill">${escapeHtml(u.role || "staff")}</span></td>
-          <td>${u.is_active ? "نشط" : "موقوف"}</td>
-          <td><code class="muted">${escapeHtml(u.id)}</code></td>
-        </tr>
-      `).join("");
-
-      const permMap = new Map(state.permissions.map((p) => [p.user_id, p]));
-      $("permissionsBody").innerHTML = state.users.map((u) => {
-        const p = permMap.get(u.id) || {};
-        const chk = (k) => `<input type="checkbox" data-perm="${k}" data-uid="${u.id}" ${p[k] ? "checked" : ""} style="width:auto;" />`;
-        return `
-          <tr>
-            <td>${escapeHtml(u.full_name || u.id)}</td>
-            <td>${chk("can_manage_users")}</td>
-            <td>${chk("can_manage_permissions")}</td>
-            <td>${chk("can_edit_cases")}</td>
-            <td>${chk("can_delete_cases")}</td>
-            <td>${chk("can_view_finance")}</td>
-            <td><button type="button" class="ok sm" data-save-perm="${u.id}">حفظ</button></td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    $("caseForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const id = $("caseId").value.trim();
-      const payload = {
-        case_number: $("caseNumber").value.trim(),
-        title: $("caseTitle").value.trim(),
-        status: $("caseStatus").value,
-        summary_for_client: $("caseSummary").value.trim() || null,
-        updated_at: new Date().toISOString(),
+    function createDefaultData() {
+      return {
+        settings: {
+          lawyerName: 'أ. محمود عبد الرحمن', lawyerTitle: 'محامٍ بالنقض والدستورية', officeName: 'الميزان',
+          barNumber: '48291 نقض', phone: '01001234567', adminWhatsapp: '201001234567',
+          portalPrefix: 'MZN', autoWhatsappOnCreate: true, address: 'وسط البلد، القاهرة', logoUrl: ''
+        },
+        dropdowns: {
+          caseTypes: ['مدني', 'تجاري', 'إداري', 'جنائي', 'أسرة', 'عمالي'],
+          degrees: ['أول درجة', 'استئناف', 'نقض', 'مجلس دولة', 'دستورية'],
+          clientRoles: ['مدعٍ', 'مدعى عليه', 'مستأنف', 'مستأنف ضده', 'طاعن', 'مجني عليه'],
+          caseStatuses: ['متداولة', 'طعن قريب', 'محجوزة للحكم', 'منتهية'],
+          taskTypes: ['إعلان الخصم', 'إيداع مذكرة', 'سداد أمانة خبير', 'استخراج شهادة'],
+          staffRoles: ['مدير المكتب (admin)', 'محامٍ شريك', 'محامٍ متدرب', 'سكرتير', 'محاسب', 'إداري'],
+          lawsList: ['قانون العمل', 'القانون المدني', 'قانون الإجراءات']
+        },
+        staff: [
+          {
+            id: OWNER_UUID, name: 'المحامي المالك', username: 'owner', password: '', role: 'owner',
+            phone: '01001234567', code: 'OWNER-01', salary: 15000, status: 'نشط',
+            permissions: { addCases: true, manageTasks: true, viewSelfHR: true, viewFinance: true, manageLaws: true, manageDropdowns: true, manageStaff: true, editIdentity: true }
+          }
+        ],
+        payrollEntries: [],
+        attendanceLogs: [],
+        activityLog: [{ id: 'l1', time: 'اليوم', text: 'تهيئة النظام والربط مع Supabase' }],
+        cases: [],
+        tasks: [],
+        savedDeadlines: [],
+        references: [
+          { id: 'r1', category: 'الدستور', lawName: 'الدستور', title: 'المادة (97) — حق التقاضي', body: 'التقاضي حق مصون ومكفول للكافة.' },
+          { id: 'r2', category: 'القوانين', lawName: 'القانون المدني', title: 'المادة (147) مدني — القوة الملزمة للعقد', body: 'العقد شريعة المتعاقدين.' }
+        ]
       };
+    }
 
-      const res = id
-        ? await supabase.from("cases").update(payload).eq("id", id)
-        : await supabase.from("cases").insert(payload);
+    let state = loadLocalState();
+    let activeView = 'dashboard';
+    let activeAccTab = 'overview';
+    let dashFilter = 'all';
+    let activeDropdownKey = 'caseTypes';
+    let openCaseFileId = null;
+    let activeCaseTab = 'info';
+    let unlockedPortalCase = null;
+    let currentStaffUser = null;
+    let lastCalcResult = null;
+    let realtimeChannel = null;
 
-      if (res.error) return notify("تعذر حفظ القضية: " + res.error.message, true);
-      notify(id ? "تم تحديث القضية." : "تمت إضافة القضية بنجاح.");
-      $("caseForm").reset();
-      $("caseId").value = "";
-      await loadAllData();
-    });
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const def = createDefaultData();
+        if (!raw) return def;
+        const parsed = JSON.parse(raw);
+        return {
+          settings: Object.assign({}, def.settings, parsed.settings || {}),
+          dropdowns: Object.assign({}, def.dropdowns, parsed.dropdowns || {}),
+          staff: Array.isArray(parsed.staff) && parsed.staff.length ? parsed.staff : def.staff,
+          payrollEntries: Array.isArray(parsed.payrollEntries) ? parsed.payrollEntries : [],
+          attendanceLogs: Array.isArray(parsed.attendanceLogs) ? parsed.attendanceLogs : [],
+          activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : def.activityLog,
+          cases: Array.isArray(parsed.cases) ? parsed.cases : [],
+          tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+          savedDeadlines: Array.isArray(parsed.savedDeadlines) ? parsed.savedDeadlines : [],
+          references: Array.isArray(parsed.references) ? parsed.references : def.references
+        };
+      } catch (e) { return createDefaultData(); }
+    }
 
-    $("resetCaseBtn").addEventListener("click", () => {
-      $("caseForm").reset();
-      $("caseId").value = "";
-    });
+    function saveLocalState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
 
-    $("searchInput").addEventListener("input", renderCases);
+    function applyTheme(mode) {
+      const isLight = mode === 'light';
+      document.documentElement.classList.toggle('light-mode', isLight);
+      document.body.classList.toggle('light-mode', isLight);
+      const btn = document.getElementById('btn-toggle-theme');
+      if (btn) btn.textContent = isLight ? '🌙 ليلي' : '☀️ نهاري';
+      try { localStorage.setItem(THEME_KEY, isLight ? 'light' : 'dark'); } catch (e) {}
+    }
 
-    $("casesBody").addEventListener("click", async (e) => {
-      const btn = e.target.closest("button");
-      if (!btn) return;
+    function isAdminUser(user) {
+      if (!user) return false;
+      return ['owner', 'admin'].includes(String(user.role || '').toLowerCase()) || String(user.username || '').toLowerCase() === 'admin';
+    }
 
-      if (btn.dataset.openDrawer) {
-        renderDrawer(btn.dataset.openDrawer);
-      } else if (btn.dataset.editCase) {
-        const c = state.cases.find((x) => x.id === btn.dataset.editCase);
-        if (!c) return;
-        $("caseId").value = c.id;
-        $("caseNumber").value = c.case_number || "";
-        $("caseTitle").value = c.title || "";
-        $("caseStatus").value = c.status || "قيد النظر";
-        $("caseSummary").value = c.summary_for_client || "";
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } else if (btn.dataset.delCase) {
-        if (!confirm("هل أنت متأكد من حذف هذه القضية؟")) return;
-        const { error } = await supabase.from("cases").delete().eq("id", btn.dataset.delCase);
-        if (error) return notify("تعذر الحذف: " + error.message, true);
-        if (state.selectedCaseId === btn.dataset.delCase) {
-          state.selectedCaseId = null;
-          $("caseDrawer").classList.add("hidden");
+    function hasPermission(permKey) {
+      if (!currentStaffUser) return false;
+      if (isAdminUser(currentStaffUser)) return true;
+      return Boolean(currentStaffUser.permissions && currentStaffUser.permissions[permKey]);
+    }
+
+    function applyPermissionsUI() {
+      const isLoggedIn = Boolean(currentStaffUser);
+      document.querySelectorAll('[data-perm-nav]').forEach(btn => {
+        const permKey = btn.dataset.permNav;
+        btn.classList.toggle('hidden', isLoggedIn && !hasPermission(permKey));
+      });
+      const addCaseBtn = document.getElementById('btn-open-add-case');
+      if (addCaseBtn) addCaseBtn.classList.toggle('hidden', isLoggedIn && !hasPermission('addCases'));
+      const taskForm = document.getElementById('dashboard-add-task-form');
+      if (taskForm) taskForm.classList.toggle('hidden', isLoggedIn && !hasPermission('manageTasks'));
+      const resetTopBtn = document.getElementById('btn-reset-defaults-top');
+      if (resetTopBtn) resetTopBtn.classList.toggle('hidden', isLoggedIn && !isAdminUser(currentStaffUser));
+    }
+
+    function showToast(msg, type = 'info') {
+      const root = document.getElementById('toast-root');
+      if (!root) return;
+      const colors = {
+        success: 'bg-emerald-950 border-emerald-500/60 text-emerald-200',
+        error: 'bg-red-950 border-red-500/60 text-red-200',
+        info: 'bg-surface-800 border-gold-400/50 text-gold-200'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-bold shadow-lg ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      root.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function formatDateAr(iso) {
+      if (!iso) return 'غير محدد';
+      const d = new Date(iso + 'T00:00:00');
+      return isNaN(d.getTime()) ? iso : d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+
+    function daysFromToday(iso) {
+      const t = new Date(); t.setHours(0, 0, 0, 0);
+      const x = new Date(iso + 'T00:00:00');
+      return Math.round((x - t) / 86400000);
+    }
+
+    function money(n) { return `${Number(n || 0).toLocaleString('ar-EG')} ج.م`; }
+
+    function generateRandomPortalCode() {
+      const prefix = (state.settings.portalPrefix || 'MZN').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 5) || 'MZN';
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let token = '';
+      for (let i = 0; i < 6; i++) token += chars[Math.floor(Math.random() * chars.length)];
+      return `${prefix}-${token}`;
+    }
+
+    function fillSelectOptions(selectId, items, selectedValue, includeAllLabel = null) {
+      const el = document.getElementById(selectId);
+      if (!el) return;
+      const opts = [];
+      if (includeAllLabel) opts.push(`<option value="all">${includeAllLabel}</option>`);
+      (items || []).forEach(item => opts.push(`<option value="${item}" ${item === selectedValue ? 'selected' : ''}>${item}</option>`));
+      el.innerHTML = opts.join('');
+    }
+
+    function syncDynamicDropdowns() {
+      const dd = state.dropdowns;
+      fillSelectOptions('filter-status', dd.caseStatuses, document.getElementById('filter-status').value || 'all', 'كل الحالات');
+      fillSelectOptions('filter-degree', dd.degrees, document.getElementById('filter-degree').value || 'all', 'كل الدرجات');
+    }
+
+    function logoMarkup(sizeClass = 'text-lg') {
+      if (state.settings.logoUrl) return `<img src="${state.settings.logoUrl}" alt="شعار المكتب" class="w-full h-full object-cover" />`;
+      return `<span class="${sizeClass}">⚖</span>`;
+    }
+
+    function applyIdentity() {
+      const s = state.settings;
+      document.title = `${s.officeName} | نظام إدارة قضايا ومواعيد المحامي`;
+      document.getElementById('sidebar-office').textContent = s.officeName;
+      document.getElementById('sidebar-lawyer-name').textContent = s.lawyerName;
+      document.getElementById('sidebar-lawyer-title').textContent = s.lawyerTitle;
+      document.getElementById('sidebar-bar-num').textContent = `قيد النقابة: ${s.barNumber || '—'}`;
+      document.getElementById('sidebar-logo').innerHTML = logoMarkup('text-lg');
+      document.getElementById('auth-logo').innerHTML = logoMarkup('text-2xl');
+      document.getElementById('auth-office-title').textContent = s.officeName;
+      const prev = document.getElementById('settings-logo-preview');
+      if (prev) prev.innerHTML = logoMarkup('text-2xl');
+      document.getElementById('sidebar-session-user').textContent = currentStaffUser ? `المستخدم: ${currentStaffUser.name} (${currentStaffUser.role})` : 'المستخدم: —';
+      document.getElementById('badge-cases').textContent = state.cases.length;
+      document.getElementById('badge-staff').textContent = state.staff.length;
+      document.getElementById('badge-laws').textContent = state.references.length;
+    }
+
+    function openModal(id) { const el = document.getElementById(id); if (el) el.classList.add('open'); }
+    function closeModal(id) { const el = document.getElementById(id); if (el) el.classList.remove('open'); }
+    function closeDrawer() {
+      document.getElementById('sidebar').classList.add('translate-x-full');
+      const b = document.getElementById('drawer-backdrop');
+      if (b) b.classList.add('hidden');
+    }
+
+    function addLog(text) {
+      const now = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+      state.activityLog.unshift({ id: 'l_' + Date.now(), time: now, text });
+      saveLocalState();
+    }
+
+    async function syncFromSupabase() {
+      if (!currentStaffUser) return;
+      try {
+        const [casesRes, hearingsRes, profilesRes] = await Promise.all([
+          supabase.from('cases').select('*').order('updated_at', { ascending: false }),
+          supabase.from('hearings').select('*').order('hearing_date', { ascending: false }),
+          supabase.from('profiles').select('id, full_name, role, is_active')
+        ]);
+
+        const hearingsByCase = new Map();
+        (hearingsRes.data || []).forEach(h => {
+          const arr = hearingsByCase.get(h.case_id) || [];
+          arr.push({
+            id: h.id,
+            date: h.hearing_date || '',
+            court: h.court || '',
+            decision: h.decision || '',
+            nextDate: h.next_date || h.hearing_date || ''
+          });
+          hearingsByCase.set(h.case_id, arr);
+        });
+
+        if (!casesRes.error && Array.isArray(casesRes.data)) {
+          state.cases = casesRes.data.map(row => {
+            const localMatch = state.cases.find(x => String(x.id) === String(row.id)) || {};
+            const sessions = hearingsByCase.get(row.id) || localMatch.sessions || [];
+            const nextHearing = sessions[0]?.nextDate || sessions[0]?.date || localMatch.nextHearing || '';
+            return {
+              id: row.id,
+              number: row.case_number || localMatch.number || '',
+              year: row.year || localMatch.year || '2026',
+              type: row.case_type || localMatch.type || 'مدني',
+              clientRole: row.client_role || localMatch.clientRole || 'مدعٍ',
+              title: row.title || '',
+              degree: row.degree || localMatch.degree || 'أول درجة',
+              court: row.court || localMatch.court || '',
+              client: row.client_name || localMatch.client || '',
+              clientPhone: row.client_phone || localMatch.clientPhone || '',
+              opponent: row.opponent_name || localMatch.opponent || '',
+              portalCode: row.portal_code || localMatch.portalCode || '',
+              status: row.status || 'قيد النظر',
+              summaryForClient: row.summary_for_client || '',
+              nextHearing,
+              assignedStaffId: row.assigned_staff_id || localMatch.assignedStaffId || OWNER_UUID,
+              notes: row.notes || localMatch.notes || '',
+              sessions,
+              docs: localMatch.docs || [],
+              deadlines: localMatch.deadlines || [],
+              linkedRefs: localMatch.linkedRefs || [],
+              finance: localMatch.finance || { agreed: Number(row.agreed_fee || 0), payments: [] }
+            };
+          });
         }
-        notify("تم حذف القضية.");
-        await loadAllData();
+
+        if (!profilesRes.error && Array.isArray(profilesRes.data) && profilesRes.data.length) {
+          state.staff = profilesRes.data.map(p => {
+            const prev = state.staff.find(s => s.id === p.id) || {};
+            return {
+              id: p.id,
+              name: p.full_name || prev.name || 'عضو المكتب',
+              username: prev.username || p.id.slice(0, 8),
+              password: '',
+              role: p.role || prev.role || 'staff',
+              phone: prev.phone || '—',
+              code: prev.code || p.id.slice(0, 8).toUpperCase(),
+              salary: prev.salary || 0,
+              status: p.is_active === false ? 'موقوف' : 'نشط',
+              permissions: prev.permissions || { addCases: true, manageTasks: true, viewSelfHR: true, viewFinance: true, manageLaws: true, manageDropdowns: true, manageStaff: true, editIdentity: true }
+            };
+          });
+        }
+
+        saveLocalState();
+        renderCurrentView();
+        const stEl = document.getElementById('sidebar-realtime-status');
+        if (stEl) stEl.textContent = 'Supabase Realtime: متصل ' + new Date().toLocaleTimeString('ar-EG');
+      } catch (e) {
+        const stEl = document.getElementById('sidebar-realtime-status');
+        if (stEl) stEl.textContent = 'Supabase: وضع محلي احتياطي';
       }
-    });
+    }
 
-    $("closeDrawerBtn").addEventListener("click", () => {
-      state.selectedCaseId = null;
-      $("caseDrawer").classList.add("hidden");
-    });
-
-    $("genCodeBtn").addEventListener("click", () => {
-      $("drawerAccessCode").value = generateAccessCode();
-    });
-
-    $("copyCodeBtn").addEventListener("click", async () => {
-      const code = $("drawerAccessCode").value.trim();
-      if (!code) return;
-      await navigator.clipboard?.writeText(code);
-      notify("تم نسخ كود الموكل.");
-    });
-
-    $("saveCodeBtn").addEventListener("click", async () => {
-      const caseId = state.selectedCaseId;
-      const code = $("drawerAccessCode").value.trim();
-      if (!caseId || !code) return notify("أدخل كود الدخول أولاً.", true);
-
-      const existing = state.accessMap.get(caseId);
-      const colName = existing && "code" in existing && !("access_code" in existing) ? "code" : "access_code";
-      const payload = { case_id: caseId, [colName]: code, is_active: true };
-
-      const res = await supabase.from("client_access").upsert(payload, { onConflict: "case_id" });
-      if (res.error) return notify("تعذر حفظ كود الموكل: " + res.error.message, true);
-      notify("تم حفظ كود دخول الموكل.");
-      await loadAllData();
-    });
-
-    $("hearingForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!state.selectedCaseId) return;
-      const payload = {
-        case_id: state.selectedCaseId,
-        hearing_date: $("hearingDate").value,
-        court: $("hearingCourt").value.trim(),
-        decision: $("hearingDecision").value.trim() || null,
+    function switchView(viewName) {
+      const permMap = {
+        myhr: 'viewSelfHR', accounting: 'viewFinance', reference: 'manageLaws',
+        dropdowns: 'manageDropdowns', staff: 'manageStaff', settings: 'editIdentity'
       };
-      const { error } = await supabase.from("hearings").insert(payload);
-      if (error) return notify("تعذر إضافة الجلسة: " + error.message, true);
-      $("hearingForm").reset();
-      notify("تمت إضافة الجلسة.");
-      await loadAllData();
-    });
+      if (currentStaffUser && permMap[viewName] && !hasPermission(permMap[viewName])) {
+        showToast('ليس لديك صلاحية للوصول إلى هذه الشاشة', 'error');
+        viewName = 'dashboard';
+      }
+      activeView = viewName;
+      const isPortal = viewName === 'portal';
+      const isLockedStaff = !isPortal && !currentStaffUser;
+      document.body.classList.toggle('client-portal-mode', isPortal);
+      document.body.classList.toggle('staff-auth-locked', isLockedStaff);
+      document.getElementById('auth-gate-screen').classList.toggle('hidden', !isLockedStaff);
+      document.querySelectorAll('.app-view').forEach(v => v.classList.add('hidden'));
+      const target = document.getElementById('view-' + viewName);
+      if (target) target.classList.remove('hidden');
+      document.querySelectorAll('.nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.nav === viewName));
+      closeDrawer();
+      renderCurrentView();
+    }
 
-    $("hearingsBody").addEventListener("click", async (e) => {
-      const btn = e.target.closest("[data-del-hearing]");
-      if (!btn) return;
-      const { error } = await supabase.from("hearings").delete().eq("id", btn.dataset.delHearing);
-      if (error) return notify("تعذر حذف الجلسة: " + error.message, true);
-      notify("تم حذف الجلسة.");
-      await loadAllData();
-    });
+    function renderCurrentView() {
+      applyIdentity();
+      applyPermissionsUI();
+      syncDynamicDropdowns();
+      if (activeView === 'dashboard') renderDashboard();
+      if (activeView === 'cases') renderCasesTable();
+      if (activeView === 'deadlines') renderDeadlinesView();
+      if (activeView === 'myhr') renderMyHRView();
+      if (activeView === 'accounting') renderAccountingView();
+      if (activeView === 'reference') renderReferences();
+      if (activeView === 'dropdowns') renderDropdownsView();
+      if (activeView === 'staff') renderStaffView();
+      if (activeView === 'settings') renderSettingsView();
+      if (activeView === 'portal') renderPortalView();
+    }
 
-    $("permissionsBody").addEventListener("click", async (e) => {
-      const btn = e.target.closest("[data-save-perm]");
-      if (!btn) return;
-      const uid = btn.dataset.savePerm;
-      const getChk = (k) => Boolean(document.querySelector(`input[data-uid="${uid}"][data-perm="${k}"]`)?.checked);
-      const payload = {
-        user_id: uid,
-        can_manage_users: getChk("can_manage_users"),
-        can_manage_permissions: getChk("can_manage_permissions"),
-        can_edit_cases: getChk("can_edit_cases"),
-        can_delete_cases: getChk("can_delete_cases"),
-        can_view_finance: getChk("can_view_finance"),
-      };
-      const { error } = await supabase.from("user_permissions").upsert(payload, { onConflict: "user_id" });
-      if (error) return notify("تعذر حفظ الصلاحيات: " + error.message, true);
-      notify("تم تحديث صلاحيات المستخدم.");
-    });
+    function renderDashboard() {
+      const today = isoOffset(0);
+      const q = (document.getElementById('global-search').value || '').trim().toLowerCase();
+      document.getElementById('today-arabic-date').textContent = new Date().toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+      document.getElementById('kpi-today-hearings').textContent = state.cases.filter(c => c.nextHearing === today).length;
+      document.getElementById('kpi-urgent-cases').textContent = state.cases.filter(c => c.status === 'طعن قريب').length;
+      document.getElementById('kpi-pending-tasks').textContent = state.tasks.filter(t => !t.done).length;
+      document.getElementById('kpi-active-staff').textContent = state.staff.filter(s => s.status === 'نشط').length;
 
-    $("exportJsonBtn").addEventListener("click", () => {
-      const backup = {
-        exported_at: new Date().toISOString(),
-        cases: state.cases,
-        hearings: state.hearings,
-      };
-      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `al-mizan-full-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
+      let list = state.cases.slice();
+      if (dashFilter === 'today') list = list.filter(c => c.nextHearing === today);
+      if (dashFilter === 'urgent') list = list.filter(c => c.status === 'طعن قريب');
+      if (q) list = list.filter(c => [c.number, c.year, c.title, c.client, c.opponent, c.court].some(x => (x || '').toLowerCase().includes(q)));
 
-    $("logoutBtn").addEventListener("click", async () => {
-      await supabase.auth.signOut();
-      location.reload();
-    });
+      document.getElementById('dashboard-recent-cases').innerHTML = list.slice(0, 6).map(c => `
+        <div class="p-3 rounded-xl bg-surface-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span class="text-xs font-extrabold text-gold-400">${c.number}/${c.year}</span>
+            <div class="text-sm font-bold text-white mt-0.5">${c.title}</div>
+            <div class="text-xs text-slate-400">${c.client || '—'} × ${c.opponent || '—'}</div>
+          </div>
+          <button type="button" data-open-file="${c.id}" class="px-3 py-1.5 rounded-lg bg-surface-800 text-xs font-bold text-gold-300 cursor-pointer">فتح الملف</button>
+        </div>
+      `).join('') || '<div class="text-xs text-slate-500">لا توجد قضايا مسجلة بعد. اضغط "+ قضية جديدة".</div>';
 
-    $("loginForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      $("loginErr").textContent = "";
-      const { error } = await supabase.auth.signInWithPassword({
-        email: $("email").value.trim(),
-        password: $("password").value,
+      const canManageTasks = hasPermission('manageTasks');
+      let tasksList = dashFilter === 'tasks' ? state.tasks.filter(t => !t.done) : state.tasks;
+      if (q) tasksList = tasksList.filter(t => (t.title || '').toLowerCase().includes(q));
+      document.getElementById('dashboard-tasks-list').innerHTML = tasksList.map(t => `
+        <div class="flex items-start justify-between gap-2 p-2.5 rounded-xl bg-surface-950 border border-slate-800">
+          <label class="flex items-start gap-2.5 cursor-pointer flex-1">
+            <input type="checkbox" data-toggle-task="${t.id}" ${t.done ? 'checked' : ''} ${canManageTasks ? '' : 'disabled'} class="mt-1 accent-amber-400" />
+            <div class="text-xs ${t.done ? 'line-through text-slate-500' : 'text-slate-100 font-bold'}">${t.title}</div>
+          </label>
+          ${canManageTasks ? `<button type="button" data-delete-task="${t.id}" class="px-2 py-0.5 rounded bg-red-950/70 text-red-300 text-[11px] cursor-pointer">حذف</button>` : ''}
+        </div>
+      `).join('') || '<div class="text-xs text-slate-500">لا توجد مهام معلّقة.</div>';
+    }
+
+    function computePayrollSummary() {
+      const entries = state.payrollEntries || [];
+      return state.staff.map(s => {
+        const salary = Number(s.salary || 0);
+        const own = entries.filter(e => e.staffId === s.id);
+        const bonuses = own.filter(e => e.type === 'bonus').reduce((sum, e) => sum + Number(e.amount || 0), 0);
+        const advances = own.filter(e => e.type === 'advance').reduce((sum, e) => sum + Number(e.amount || 0), 0);
+        const deductions = own.filter(e => e.type === 'deduction').reduce((sum, e) => sum + Number(e.amount || 0), 0);
+        const paidSalary = own.filter(e => e.type === 'salary').reduce((sum, e) => sum + Number(e.amount || 0), 0);
+        const due = Math.max(0, salary + bonuses - deductions - advances - paidSalary);
+        return { staff: s, salary, bonuses, advances, deductions, paidSalary, due };
       });
-      if (error) {
-        $("loginErr").textContent = "بيانات الدخول غير صحيحة أو الحساب غير مفعل.";
+    }
+
+    function renderMyHRView() {
+      if (!currentStaffUser) return;
+      const row = computePayrollSummary().find(r => r.staff.id === currentStaffUser.id) || { salary: 0, bonuses: 0, advances: 0, deductions: 0, due: 0 };
+      document.getElementById('myhr-salary').textContent = money(row.salary);
+      document.getElementById('myhr-bonus').textContent = money(row.bonuses);
+      document.getElementById('myhr-advance').textContent = money(row.advances);
+      document.getElementById('myhr-deduction').textContent = money(row.deductions);
+      document.getElementById('myhr-due').textContent = money(row.due);
+      const logs = (state.attendanceLogs || []).filter(a => a.staffId === currentStaffUser.id);
+      document.getElementById('myhr-attendance-list').innerHTML = logs.map(a => `<div class="p-3 rounded-xl bg-surface-950 border border-slate-800 flex items-center justify-between text-xs"><span class="font-bold ${a.type === 'in' ? 'text-emerald-400' : 'text-amber-300'}">${a.type === 'in' ? 'حضور' : 'انصراف'}</span><span class="text-slate-300">${a.date} — ${a.time}</span></div>`).join('') || '<div class="text-xs text-slate-500">لا توجد سجلات.</div>';
+      const ownEntries = (state.payrollEntries || []).filter(e => e.staffId === currentStaffUser.id);
+      document.getElementById('myhr-entries-list').innerHTML = ownEntries.map(e => `<div class="p-3 rounded-xl bg-surface-950 border border-slate-800 flex items-center justify-between text-xs"><div><span class="font-bold text-gold-300">${e.type}</span> (${e.note || e.date})</div><span class="font-bold text-white">${money(e.amount)}</span></div>`).join('') || '<div class="text-xs text-slate-500">لا توجد حركات.</div>';
+    }
+
+    function renderAccountingView() {
+      document.querySelectorAll('.acc-tab').forEach(btn => {
+        const active = btn.dataset.accTab === activeAccTab;
+        btn.className = `acc-tab px-4 py-2 rounded-xl text-xs cursor-pointer ${active ? 'btn-gold' : 'bg-surface-800 text-slate-200 border border-slate-700 font-bold'}`;
+      });
+      document.getElementById('acc-panel-overview').classList.toggle('hidden', activeAccTab !== 'overview');
+      document.getElementById('acc-panel-fees').classList.toggle('hidden', activeAccTab !== 'fees');
+      document.getElementById('acc-panel-payroll').classList.toggle('hidden', activeAccTab !== 'payroll');
+
+      let collectedTotal = 0, receivableTotal = 0;
+      const feeRows = state.cases.map(c => {
+        const fin = c.finance || { agreed: 0, payments: [] };
+        const agreed = Number(fin.agreed || 0);
+        const paid = (fin.payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+        const rem = Math.max(0, agreed - paid);
+        collectedTotal += paid; receivableTotal += rem;
+        return { c, agreed, paid, rem };
+      });
+      const payrollRows = computePayrollSummary();
+      const payrollDueTotal = payrollRows.reduce((sum, r) => sum + r.due, 0);
+      const payrollPaidTotal = payrollRows.reduce((sum, r) => sum + r.paidSalary + r.advances + r.bonuses, 0);
+      document.getElementById('acc-kpi-collected').textContent = money(collectedTotal);
+      document.getElementById('acc-kpi-receivable').textContent = money(receivableTotal);
+      document.getElementById('acc-kpi-payroll-due').textContent = money(payrollDueTotal);
+      document.getElementById('acc-kpi-net').textContent = money(collectedTotal - payrollPaidTotal);
+
+      document.getElementById('acc-overview-fees').innerHTML = feeRows.map(r => `<div class="p-3 rounded-xl bg-surface-950 border border-slate-800 flex justify-between"><div><strong class="text-white">${r.c.client || '—'}</strong> (${r.c.number}/${r.c.year})</div><div><span class="text-emerald-400 font-bold">محصّل: ${money(r.paid)}</span> <span class="text-gold-400 font-bold mr-2">باقي: ${money(r.rem)}</span></div></div>`).join('') || '<div class="text-slate-500">لا توجد قضايا.</div>';
+      document.getElementById('acc-overview-payroll').innerHTML = payrollRows.map(r => `<div class="p-3 rounded-xl bg-surface-950 border border-slate-800 flex justify-between"><div><strong class="text-white">${r.staff.name}</strong></div><div class="text-sky-300 font-bold">متبقي: ${money(r.due)}</div></div>`).join('') || '<div class="text-slate-500">لا يوجد موظفون.</div>';
+      document.getElementById('acc-fees-tbody').innerHTML = feeRows.map(r => `<tr class="hover:bg-surface-800/50"><td class="px-4 py-3 font-bold text-gold-400">${r.c.number}/${r.c.year}</td><td class="px-4 py-3 text-white">${r.c.client || '—'}</td><td class="px-4 py-3">${money(r.agreed)}</td><td class="px-4 py-3 text-emerald-400 font-bold">${money(r.paid)}</td><td class="px-4 py-3 text-gold-400 font-bold">${money(r.rem)}</td><td class="px-4 py-3 text-center"><button type="button" data-open-file-finance="${r.c.id}" class="px-3 py-1 rounded-lg bg-surface-800 text-xs font-bold text-gold-300 cursor-pointer">تحصيل / ملف</button></td></tr>`).join('');
+      const peStaff = document.getElementById('pe-staff-id');
+      if (peStaff) peStaff.innerHTML = state.staff.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+      document.getElementById('acc-payroll-summary-tbody').innerHTML = payrollRows.map(r => `<tr class="hover:bg-surface-800/50"><td class="px-4 py-3 font-bold text-white">${r.staff.name}</td><td class="px-4 py-3">${money(r.salary)}</td><td class="px-4 py-3 text-emerald-300">${money(r.bonuses)}</td><td class="px-4 py-3 text-amber-300">${money(r.advances)}</td><td class="px-4 py-3 text-red-300">${money(r.deductions)}</td><td class="px-4 py-3 text-emerald-400">${money(r.paidSalary)}</td><td class="px-4 py-3 text-sky-300 font-bold">${money(r.due)}</td></tr>`).join('');
+      document.getElementById('acc-payroll-entries-list').innerHTML = (state.payrollEntries || []).map(e => {
+        const st = state.staff.find(x => x.id === e.staffId);
+        return `<div class="p-3 rounded-xl bg-surface-950 border border-slate-800 flex items-center justify-between gap-2 text-xs"><div><strong class="text-white">${st ? st.name : 'موظف'}</strong> — <span class="text-gold-300">${e.type}</span> (${e.note || e.date})</div><div class="flex items-center gap-2"><span class="font-bold text-emerald-300">${money(e.amount)}</span><button type="button" data-del-payroll="${e.id}" class="px-2 py-0.5 rounded bg-red-950/70 text-red-300 cursor-pointer">حذف</button></div></div>`;
+      }).join('') || '<div class="text-xs text-slate-500">لا توجد حركات.</div>';
+    }
+
+    function renderCasesTable() {
+      const q = (document.getElementById('global-search').value || '').trim().toLowerCase();
+      const st = document.getElementById('filter-status').value || 'all';
+      const deg = document.getElementById('filter-degree').value || 'all';
+      const canEditCases = hasPermission('addCases');
+      const list = state.cases.filter(c => {
+        const mq = !q || [c.number, c.year, c.title, c.client, c.opponent, c.court].some(x => (x || '').toLowerCase().includes(q));
+        return mq && (st === 'all' || c.status === st) && (deg === 'all' || c.degree === deg);
+      });
+      document.getElementById('cases-tbody').innerHTML = list.map(c => `
+        <tr class="hover:bg-surface-800/50">
+          <td class="px-4 py-3 font-extrabold text-gold-400 whitespace-nowrap">${c.number}/${c.year}<div class="text-[11px] text-slate-400 font-normal">${c.degree}</div></td>
+          <td class="px-4 py-3"><div class="font-bold text-white">${c.title}</div><div class="text-xs text-slate-400">${c.type || ''} • ${c.court}</div></td>
+          <td class="px-4 py-3 text-xs">${c.client || '—'}<div class="text-slate-400">ضد: ${c.opponent || '—'}</div></td>
+          <td class="px-4 py-3 text-xs text-sky-300">${(state.staff.find(s => s.id === c.assignedStaffId) || {}).name || 'المحامي المالك'}</td>
+          <td class="px-4 py-3 text-xs whitespace-nowrap">${formatDateAr(c.nextHearing)}</td>
+          <td class="px-4 py-3 text-xs whitespace-nowrap"><span class="px-2.5 py-1 rounded-full bg-surface-800 text-gold-300 font-bold">${c.status}</span></td>
+          <td class="px-4 py-3 text-center whitespace-nowrap space-x-1 space-x-reverse">
+            <button type="button" data-open-file="${c.id}" class="px-2.5 py-1 rounded-lg bg-surface-800 text-gold-300 text-xs font-bold cursor-pointer">ملف</button>
+            ${canEditCases ? `<button type="button" data-edit-case="${c.id}" class="px-2.5 py-1 rounded-lg bg-surface-800 text-sky-300 text-xs font-bold cursor-pointer">تعديل</button>` : ''}
+            ${canEditCases ? `<button type="button" data-delete-case="${c.id}" class="px-2.5 py-1 rounded-lg bg-red-950/70 text-red-300 text-xs font-bold cursor-pointer">حذف</button>` : ''}
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" class="text-center py-8 text-slate-500">لا توجد قضايا مسجلة في Supabase بعد.</td></tr>';
+    }
+
+    function openCaseForm(caseId = null) {
+      const existing = caseId ? state.cases.find(x => String(x.id) === String(caseId)) : null;
+      document.getElementById('case-edit-id').value = existing ? existing.id : '';
+      document.getElementById('case-form-title').textContent = existing ? 'تعديل بيانات القضية' : 'إضافة قضية جديدة';
+      fillSelectOptions('cf-status', state.dropdowns.caseStatuses, existing ? existing.status : state.dropdowns.caseStatuses[0]);
+      fillSelectOptions('cf-type', state.dropdowns.caseTypes, existing ? existing.type : state.dropdowns.caseTypes[0]);
+      fillSelectOptions('cf-degree', state.dropdowns.degrees, existing ? existing.degree : state.dropdowns.degrees[0]);
+      fillSelectOptions('cf-client-role', state.dropdowns.clientRoles, existing ? existing.clientRole : state.dropdowns.clientRoles[0]);
+      const assignedStaff = state.staff.find(s => s.id === (existing && existing.assignedStaffId)) || state.staff[0];
+      fillSelectOptions('cf-staff', state.staff.map(s => s.name), assignedStaff ? assignedStaff.name : '');
+      document.getElementById('cf-number').value = existing ? existing.number : '';
+      document.getElementById('cf-year').value = existing ? existing.year : '2026';
+      document.getElementById('cf-title').value = existing ? existing.title : '';
+      document.getElementById('cf-court').value = existing ? existing.court : '';
+      document.getElementById('cf-client').value = existing ? existing.client : '';
+      document.getElementById('cf-client-phone').value = existing ? (existing.clientPhone || '') : '';
+      document.getElementById('cf-portal-code').value = existing ? (existing.portalCode || generateRandomPortalCode()) : generateRandomPortalCode();
+      document.getElementById('cf-opponent').value = existing ? existing.opponent : '';
+      document.getElementById('cf-next-hearing').value = existing ? (existing.nextHearing || '') : isoOffset(14);
+      document.getElementById('cf-fee').value = existing ? Number((existing.finance && existing.finance.agreed) || 0) : 20000;
+      document.getElementById('cf-notes').value = existing ? (existing.notes || '') : '';
+      openModal('case-form-modal');
+    }
+
+    function openCaseFile(caseId, tab = 'info') {
+      openCaseFileId = caseId;
+      activeCaseTab = tab;
+      renderCaseFileModal();
+      openModal('case-file-modal');
+    }
+
+    function renderCaseFileModal() {
+      const c = state.cases.find(x => String(x.id) === String(openCaseFileId));
+      if (!c) return;
+      document.getElementById('cfm-badge').textContent = `قضية ${c.number}/${c.year} • ${c.status}`;
+      document.getElementById('cfm-title').textContent = c.title;
+      document.getElementById('cfm-meta').textContent = `${c.court || ''} — ${c.client || ''} × ${c.opponent || ''}`;
+      document.querySelectorAll('.ctab').forEach(b => {
+        const active = b.dataset.ctab === activeCaseTab;
+        b.className = `ctab px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${active ? 'bg-surface-800 text-gold-300 border border-gold-400/40' : 'text-slate-300 hover:bg-surface-800'}`;
+      });
+      const body = document.getElementById('cfm-body');
+      if (activeCaseTab === 'info') {
+        body.innerHTML = `<div class="bg-surface-950 p-4 rounded-xl border border-slate-800 space-y-2 text-sm"><div><span class="text-slate-400">رقم القضية / السنة:</span> <strong class="text-gold-400">${c.number}/${c.year}</strong></div><div><span class="text-slate-400">كود بوابة الموكل السري:</span> <strong class="text-emerald-400 font-mono">${c.portalCode || '—'}</strong></div><div><span class="text-slate-400">الجلسة القادمة:</span> <strong class="text-gold-400">${formatDateAr(c.nextHearing)}</strong></div><div><span class="text-slate-400">ملاحظات:</span> <span>${c.notes || 'لا توجد ملاحظات.'}</span></div></div>`;
+      } else if (activeCaseTab === 'sessions') {
+        const sessions = c.sessions || [];
+        body.innerHTML = `
+          <form id="cfm-session-form" class="bg-surface-950 p-4 rounded-xl border border-slate-800 space-y-3">
+            <div class="text-xs font-bold text-gold-400">تسجيل قرار جلسة جديدة (يُحفظ في Supabase)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input id="cfm-sess-date" type="date" required value="${isoOffset(0)}" class="input-dark" />
+              <input id="cfm-sess-next" type="date" required value="${isoOffset(21)}" class="input-dark" />
+            </div>
+            <input id="cfm-sess-decision" type="text" required placeholder="مثال: تأجيل لإيداع مذكرة دفاع" class="input-dark" />
+            <button type="submit" class="px-4 py-2 rounded-xl btn-gold text-xs cursor-pointer">حفظ القرار</button>
+          </form>
+          <div class="space-y-2">${sessions.map(s => `<div class="bg-surface-950 p-3.5 rounded-xl border border-slate-800"><div class="flex justify-between text-xs text-gold-400 font-bold"><span>جلسة: ${formatDateAr(s.date)}</span><span>القادمة: ${formatDateAr(s.nextDate)}</span></div><div class="text-sm text-white mt-1">${s.decision}</div></div>`).join('') || '<div class="text-xs text-slate-500">لا توجد جلسات.</div>'}</div>
+        `;
+        document.getElementById('cfm-session-form').onsubmit = async (e) => {
+          e.preventDefault();
+          const date = document.getElementById('cfm-sess-date').value;
+          const nextDate = document.getElementById('cfm-sess-next').value;
+          const decision = document.getElementById('cfm-sess-decision').value.trim();
+          const { error } = await supabase.from('hearings').insert({
+            case_id: c.id,
+            hearing_date: date,
+            court: c.court || 'المحكمة',
+            decision
+          });
+          if (error) return showToast('تعذر حفظ الجلسة في Supabase: ' + error.message, 'error');
+          await supabase.from('cases').update({ updated_at: new Date().toISOString() }).eq('id', c.id);
+          addLog(`تسجيل قرار جلسة في قضية ${c.number}/${c.year}`);
+          await syncFromSupabase();
+          renderCaseFileModal();
+          showToast('تم حفظ الجلسة ومزامنتها لحظيًا', 'success');
+        };
+      } else if (activeCaseTab === 'laws') {
+        const linked = new Set(c.linkedRefs || []);
+        body.innerHTML = `<div class="space-y-3"><div class="space-y-2 max-h-64 overflow-y-auto">${state.references.map(r => `<label class="flex items-start gap-2.5 p-3 rounded-xl bg-surface-950 border border-slate-800 cursor-pointer"><input type="checkbox" data-cfm-law="${r.id}" ${linked.has(r.id) ? 'checked' : ''} class="mt-1 accent-amber-400" /><div class="text-xs"><div class="font-bold text-white">${r.title}</div><div class="text-slate-400 mt-0.5">${r.body}</div></div></label>`).join('')}</div><button type="button" id="cfm-save-laws" class="px-4 py-2 rounded-xl btn-gold text-xs cursor-pointer">حفظ الربط</button></div>`;
+        document.getElementById('cfm-save-laws').onclick = () => {
+          c.linkedRefs = Array.from(body.querySelectorAll('[data-cfm-law]:checked')).map(cb => cb.dataset.cfmLaw);
+          saveLocalState(); showToast('تم حفظ القوانين المرتبطة', 'success');
+        };
+      } else if (activeCaseTab === 'docs') {
+        const docs = c.docs || [];
+        body.innerHTML = `<form id="cfm-doc-form" class="flex gap-2"><input id="cfm-doc-name" type="text" required placeholder="اسم المستند" class="input-dark flex-1" /><button type="submit" class="px-4 py-2 rounded-xl btn-gold text-xs cursor-pointer">إضافة</button></form><div class="space-y-2">${docs.map(d => `<div class="bg-surface-950 p-3 rounded-xl border border-slate-800 flex justify-between text-xs"><span class="font-bold text-white">${d.name}</span><span class="text-slate-400">${d.date}</span></div>`).join('') || '<div class="text-xs text-slate-500">لا توجد مستندات.</div>'}</div>`;
+        document.getElementById('cfm-doc-form').onsubmit = (e) => {
+          e.preventDefault();
+          c.docs = c.docs || [];
+          c.docs.unshift({ id: 'd_' + Date.now(), name: document.getElementById('cfm-doc-name').value.trim(), date: isoOffset(0), publicVisible: true });
+          saveLocalState(); renderCaseFileModal(); showToast('تمت إضافة المستند', 'success');
+        };
+      } else if (activeCaseTab === 'deadlines') {
+        const dls = c.deadlines || [];
+        body.innerHTML = `<form id="cfm-dl-form" class="flex gap-2"><input id="cfm-dl-label" type="text" required placeholder="بيان الميعاد" class="input-dark flex-1" /><input id="cfm-dl-date" type="date" required value="${isoOffset(7)}" class="input-dark !w-auto" /><button type="submit" class="px-4 py-2 rounded-xl btn-gold text-xs cursor-pointer">إضافة</button></form><div class="space-y-2">${dls.map(dl => `<div class="bg-surface-950 p-3 rounded-xl border border-slate-800 flex justify-between text-xs"><span class="font-bold text-white">${dl.label}</span><span class="text-gold-400">${formatDateAr(dl.date)}</span></div>`).join('') || '<div class="text-xs text-slate-500">لا توجد مدد.</div>'}</div>`;
+        document.getElementById('cfm-dl-form').onsubmit = (e) => {
+          e.preventDefault();
+          c.deadlines = c.deadlines || [];
+          c.deadlines.unshift({ id: 'dl_' + Date.now(), label: document.getElementById('cfm-dl-label').value.trim(), date: document.getElementById('cfm-dl-date').value });
+          saveLocalState(); renderCaseFileModal(); showToast('تمت إضافة الميعاد', 'success');
+        };
+      } else if (activeCaseTab === 'finance') {
+        const fin = c.finance || { agreed: 0, payments: [] };
+        const paid = (fin.payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+        const rem = Math.max(0, Number(fin.agreed || 0) - paid);
+        body.innerHTML = `<div class="grid grid-cols-3 gap-3 text-center"><div class="bg-surface-950 p-3 rounded-xl border border-slate-800"><div class="text-xs text-slate-400">المتفق</div><div class="font-extrabold text-white mt-1">${money(fin.agreed)}</div></div><div class="bg-surface-950 p-3 rounded-xl border border-slate-800"><div class="text-xs text-slate-400">المحصّل</div><div class="font-extrabold text-emerald-400 mt-1">${money(paid)}</div></div><div class="bg-surface-950 p-3 rounded-xl border border-slate-800"><div class="text-xs text-slate-400">المتبقي</div><div class="font-extrabold text-gold-400 mt-1">${money(rem)}</div></div></div><form id="cfm-pay-form" class="flex gap-2"><input id="cfm-pay-amount" type="number" min="1" required placeholder="المبلغ" class="input-dark !w-36" /><input id="cfm-pay-note" type="text" required placeholder="بيان الدفعة" class="input-dark flex-1" /><button type="submit" class="px-4 py-2 rounded-xl btn-gold text-xs cursor-pointer">تسجيل دفعة</button></form><div class="space-y-2">${(fin.payments || []).map(p => `<div class="bg-surface-950 p-3 rounded-xl border border-slate-800 flex justify-between text-xs"><span>${p.note} (${p.date})</span><span class="text-emerald-400 font-bold">+${money(p.amount)}</span></div>`).join('') || '<div class="text-xs text-slate-500">لا توجد دفعات.</div>'}</div>`;
+        document.getElementById('cfm-pay-form').onsubmit = (e) => {
+          e.preventDefault();
+          c.finance = c.finance || { agreed: 0, payments: [] };
+          c.finance.payments.unshift({ id: 'p_' + Date.now(), date: isoOffset(0), amount: Number(document.getElementById('cfm-pay-amount').value), note: document.getElementById('cfm-pay-note').value.trim() });
+          saveLocalState(); renderCaseFileModal(); if (activeView === 'accounting') renderAccountingView(); showToast('تم تسجيل الدفعة', 'success');
+        };
+      }
+    }
+
+    function renderDeadlinesView() {
+      const startInput = document.getElementById('calc-start');
+      if (startInput && !startInput.value) startInput.value = isoOffset(0);
+      const sel = document.getElementById('calc-case-id');
+      if (sel) sel.innerHTML = '<option value="">— بدون ربط —</option>' + state.cases.map(c => `<option value="${c.id}">${c.number}/${c.year} — ${c.client || ''}</option>`).join('');
+      document.getElementById('saved-deadlines-list').innerHTML = state.savedDeadlines.map(sd => `<div class="bg-surface-950 p-3 rounded-xl border border-slate-800 flex items-center justify-between gap-2 text-xs"><div><strong class="text-white">${sd.title}</strong> (${sd.caseLabel})</div><div class="flex items-center gap-2"><span class="text-gold-400 font-bold">${formatDateAr(sd.date)}</span><button type="button" data-del-saved-dl="${sd.id}" class="px-2 py-0.5 rounded bg-red-950/70 text-red-300 cursor-pointer">حذف</button></div></div>`).join('') || '<div class="text-xs text-slate-500">لا توجد مواعيد محفوظة.</div>';
+    }
+
+    function renderReferences() {
+      const lawsList = state.dropdowns.lawsList || ['قانون العمل', 'القانون المدني', 'قانون الإجراءات'];
+      fillSelectOptions('ref-law-name-select', lawsList, lawsList[0]);
+      const q = (document.getElementById('ref-search').value || '').trim().toLowerCase();
+      const cat = document.getElementById('ref-category').value;
+      const list = state.references.filter(r => (cat === 'all' || r.category === cat) && (!q || r.title.toLowerCase().includes(q) || r.body.toLowerCase().includes(q)));
+      document.getElementById('reference-grid').innerHTML = list.map(r => `<div class="card p-5 space-y-3"><div class="flex justify-between text-xs font-bold text-gold-300"><span>${r.category}</span><span>${r.lawName || ''}</span></div><h3 class="text-base font-extrabold text-white">${r.title}</h3><p class="text-xs text-slate-300 whitespace-pre-line">${r.body}</p></div>`).join('') || '<div class="text-xs text-slate-500">لا توجد مواد.</div>';
+    }
+
+    function renderDropdownsView() {
+      const sel = document.getElementById('dd-list-select');
+      sel.innerHTML = DROPDOWN_META.map(m => `<option value="${m.key}" ${m.key === activeDropdownKey ? 'selected' : ''}>${m.label}</option>`).join('');
+      const items = state.dropdowns[activeDropdownKey] || [];
+      document.getElementById('dd-current-count').textContent = `${items.length} عنصر`;
+      document.getElementById('dd-items-list').innerHTML = items.map((item, idx) => `<div class="flex items-center justify-between p-3 rounded-xl bg-surface-950 border border-slate-800 text-sm"><span>${item}</span><button type="button" data-dd-del="${idx}" class="px-2.5 py-1 rounded-lg bg-red-950/70 text-xs text-red-300 cursor-pointer">حذف</button></div>`).join('');
+    }
+
+    function renderStaffView() {
+      document.getElementById('staff-kpi-total').textContent = state.staff.length;
+      document.getElementById('staff-kpi-active').textContent = state.staff.filter(x => x.status === 'نشط').length;
+      document.getElementById('staff-kpi-lawyers').textContent = state.staff.filter(x => String(x.role).includes('محامٍ') || x.role === 'owner').length;
+      document.getElementById('staff-kpi-admin').textContent = state.staff.filter(x => !String(x.role).includes('محامٍ') && x.role !== 'owner').length;
+      document.getElementById('staff-cards').innerHTML = state.staff.map(s => `<div class="card p-4 space-y-2"><div class="flex items-start justify-between"><div><div class="font-extrabold text-white text-sm">${s.name}</div><div class="text-xs text-gold-400">${s.role}</div><div class="text-xs text-slate-400 font-mono">${s.id}</div></div><span class="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-950 text-emerald-300">${s.status}</span></div></div>`).join('');
+      document.getElementById('activity-log-list').innerHTML = state.activityLog.map(l => `<div class="bg-surface-950 p-2.5 rounded-xl border border-slate-800 text-xs"><div>${l.text}</div><div class="text-[11px] text-slate-500">${l.time}</div></div>`).join('');
+    }
+
+    function renderSettingsView() {
+      const s = state.settings;
+      document.getElementById('set-lawyer-name').value = s.lawyerName || '';
+      document.getElementById('set-lawyer-title').value = s.lawyerTitle || '';
+      document.getElementById('set-office-name').value = s.officeName || '';
+      document.getElementById('set-bar-number').value = s.barNumber || '';
+      document.getElementById('set-phone').value = s.phone || '';
+      document.getElementById('set-address').value = s.address || '';
+      document.getElementById('set-admin-wa').value = s.adminWhatsapp || '';
+      document.getElementById('set-portal-prefix').value = s.portalPrefix || 'MZN';
+      document.getElementById('set-wa-auto').checked = s.autoWhatsappOnCreate !== false;
+    }
+
+    function renderPortalView() {
+      const loginForm = document.getElementById('portal-login-form');
+      const logoutBtn = document.getElementById('btn-portal-logout');
+      const backOfficeBtn = document.getElementById('btn-portal-back-office');
+      const card = document.getElementById('portal-card');
+      if (!unlockedPortalCase) {
+        loginForm.classList.remove('hidden'); logoutBtn.classList.add('hidden'); backOfficeBtn.classList.remove('hidden'); card.classList.add('hidden');
         return;
       }
-      await initSession();
-    });
+      loginForm.classList.add('hidden'); logoutBtn.classList.remove('hidden'); backOfficeBtn.classList.add('hidden'); card.classList.remove('hidden');
+      const data = unlockedPortalCase;
+      const c = data.case || data;
+      const hearings = data.hearings || [];
+      card.innerHTML = `<div class="p-6 space-y-4 text-sm"><div class="flex justify-between border-b border-slate-800 pb-3"><div><div class="text-lg font-extrabold text-white">${c.client_name || c.client || 'موكل'}</div><div class="text-xs text-slate-400">قضية: <strong class="text-gold-400">${c.case_number || c.number}/${c.year || '2026'}</strong></div></div><span class="px-3 py-1 rounded-full bg-surface-800 text-gold-300 text-xs font-extrabold">${c.status || 'قيد النظر'}</span></div><div class="bg-surface-950 p-3.5 rounded-xl border border-slate-800 text-xs">${c.summary_for_client || c.title || ''}</div><div class="space-y-2">${hearings.map(h => `<div class="bg-surface-950 p-3 rounded-xl border border-slate-800 text-xs"><div class="text-gold-300 font-bold">${h.hearing_date || ''} — ${h.court || ''}</div><div class="text-white mt-1">${h.decision || ''}</div></div>`).join('')}</div></div>`;
+    }
 
-    async function initSession() {
+    async function initAuthSession() {
       const guard = await loadCurrentUserGuard(supabase);
       if (!guard.authenticated) {
-        $("loginCard").classList.remove("hidden");
-        $("appCard").classList.add("hidden");
+        currentStaffUser = null;
+        document.body.classList.toggle('staff-auth-locked', activeView !== 'portal');
+        document.getElementById('auth-gate-screen').classList.toggle('hidden', activeView === 'portal');
+        applyIdentity();
         return;
       }
-      state.guard = guard;
-      $("loginCard").classList.add("hidden");
-      $("appCard").classList.remove("hidden");
-      $("userName").textContent = guard.profile.full_name;
-      $("userRole").textContent = guard.profile.role;
-
-      enforceAdminUI(guard);
-      switchTab("cases");
-      await loadAllData();
-
-      if (state.realtimeSub) await supabase.removeChannel(state.realtimeSub);
-      state.realtimeSub = subscribeCasesRealtime(supabase, () => {
-        $("liveStatus").textContent = "متصل — آخر مزامنة: " + new Date().toLocaleTimeString("ar-EG");
-        loadAllData();
-      });
-      $("liveStatus").textContent = "متصل بالتحديث اللحظي (Realtime)";
+      currentStaffUser = {
+        id: guard.profile.id,
+        name: guard.profile.full_name || 'المحامي المالك',
+        role: guard.profile.role || 'owner',
+        username: guard.profile.role || 'owner',
+        status: 'نشط',
+        permissions: {
+          addCases: Boolean(guard.permissions?.can_edit_cases || guard.profile.role === 'owner'),
+          manageTasks: true,
+          viewSelfHR: true,
+          viewFinance: Boolean(guard.permissions?.can_view_finance || guard.profile.role === 'owner'),
+          manageLaws: true,
+          manageDropdowns: true,
+          manageStaff: Boolean(guard.permissions?.can_manage_users || guard.profile.role === 'owner'),
+          editIdentity: guard.profile.role === 'owner'
+        }
+      };
+      document.body.classList.remove('staff-auth-locked');
+      document.getElementById('auth-gate-screen').classList.add('hidden');
+      switchView(activeView === 'portal' ? 'portal' : 'dashboard');
+      await syncFromSupabase();
+      if (realtimeChannel) await supabase.removeChannel(realtimeChannel);
+      realtimeChannel = subscribeCasesRealtime(supabase, () => syncFromSupabase());
     }
 
-    initSession();
+    document.addEventListener('DOMContentLoaded', async () => {
+      const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) { return 'dark'; } })();
+      applyTheme(savedTheme);
+
+      document.getElementById('btn-toggle-theme').addEventListener('click', () => applyTheme(document.body.classList.contains('light-mode') ? 'dark' : 'light'));
+      document.getElementById('btn-sync-now').addEventListener('click', () => syncFromSupabase().then(() => showToast('تمت المزامنة مع Supabase', 'success')));
+      document.getElementById('global-search').addEventListener('input', () => activeView === 'cases' ? renderCasesTable() : renderDashboard());
+      document.getElementById('filter-status').addEventListener('change', renderCasesTable);
+      document.getElementById('filter-degree').addEventListener('change', renderCasesTable);
+
+      document.getElementById('staff-login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const inputVal = document.getElementById('staff-login-username').value.trim();
+        const password = document.getElementById('staff-login-password').value;
+        const email = inputVal.includes('@') ? inputVal : `${inputVal}@law.com`;
+        const errBox = document.getElementById('staff-login-error');
+        errBox.classList.add('hidden');
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) {
+          errBox.textContent = 'بيانات الدخول غير صحيحة أو الحساب غير مفعّل في Supabase Auth.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        await initAuthSession();
+        showToast('تم تسجيل الدخول بنجاح', 'success');
+      });
+
+      document.getElementById('btn-staff-logout').addEventListener('click', async () => {
+        await supabase.auth.signOut();
+        currentStaffUser = null;
+        if (realtimeChannel) { await supabase.removeChannel(realtimeChannel); realtimeChannel = null; }
+        switchView('dashboard');
+      });
+
+      document.getElementById('case-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!hasPermission('addCases')) return showToast('ليس لديك صلاحية حفظ القضايا', 'error');
+        const editId = document.getElementById('case-edit-id').value.trim();
+        const payload = {
+          case_number: document.getElementById('cf-number').value.trim(),
+          year: document.getElementById('cf-year').value.trim(),
+          status: document.getElementById('cf-status').value,
+          title: document.getElementById('cf-title').value.trim(),
+          summary_for_client: document.getElementById('cf-notes').value.trim() || document.getElementById('cf-title').value.trim(),
+          updated_at: new Date().toISOString()
+        };
+        const res = editId
+          ? await supabase.from('cases').update(payload).eq('id', editId)
+          : await supabase.from('cases').insert(payload);
+        if (res.error) return showToast('تعذر حفظ القضية في Supabase: ' + res.error.message, 'error');
+        addLog(`${editId ? 'تعديل' : 'إضافة'} قضية ${payload.case_number}/${payload.year}`);
+        closeModal('case-form-modal');
+        await syncFromSupabase();
+        showToast('تم حفظ القضية ومزامنتها مع Supabase', 'success');
+      });
+
+      document.body.addEventListener('click', async (e) => {
+        const navBtn = e.target.closest('[data-nav]');
+        if (navBtn) return switchView(navBtn.dataset.nav);
+        const closeBtn = e.target.closest('[data-close-modal]');
+        if (closeBtn) return closeModal(closeBtn.dataset.closeModal);
+        const ctab = e.target.closest('.ctab');
+        if (ctab) { activeCaseTab = ctab.dataset.ctab; return renderCaseFileModal(); }
+        const openFile = e.target.closest('[data-open-file]');
+        if (openFile) return openCaseFile(openFile.dataset.openFile);
+        const openFin = e.target.closest('[data-open-file-finance]');
+        if (openFin) return openCaseFile(openFin.dataset.openFileFinance, 'finance');
+        const editCase = e.target.closest('[data-edit-case]');
+        if (editCase) return openCaseForm(editCase.dataset.editCase);
+        const delCase = e.target.closest('[data-delete-case]');
+        if (delCase) {
+          if (!confirm('حذف القضية نهائيًا من Supabase؟')) return;
+          const { error } = await supabase.from('cases').delete().eq('id', delCase.dataset.deleteCase);
+          if (error) return showToast('تعذر الحذف: ' + error.message, 'error');
+          await syncFromSupabase();
+          showToast('تم حذف القضية', 'info');
+        }
+        const accTab = e.target.closest('[data-acc-tab]');
+        if (accTab) { activeAccTab = accTab.dataset.accTab; return renderAccountingView(); }
+        const ddDel = e.target.closest('[data-dd-del]');
+        if (ddDel) { state.dropdowns[activeDropdownKey].splice(Number(ddDel.dataset.ddDel), 1); saveLocalState(); renderDropdownsView(); }
+        const delSavedDl = e.target.closest('[data-del-saved-dl]');
+        if (delSavedDl) { state.savedDeadlines = state.savedDeadlines.filter(x => x.id !== delSavedDl.dataset.delSavedDl); saveLocalState(); renderDeadlinesView(); }
+      });
+
+      document.getElementById('btn-open-add-case').addEventListener('click', () => openCaseForm(null));
+      document.getElementById('btn-auth-go-client-portal').addEventListener('click', () => { unlockedPortalCase = null; switchView('portal'); });
+      document.getElementById('btn-portal-back-office').addEventListener('click', () => { unlockedPortalCase = null; switchView('dashboard'); });
+      document.getElementById('btn-portal-logout').addEventListener('click', () => { unlockedPortalCase = null; renderPortalView(); });
+      document.getElementById('btn-print-view').addEventListener('click', () => window.print());
+      document.getElementById('btn-open-drawer').addEventListener('click', () => { document.getElementById('sidebar').classList.remove('translate-x-full'); document.getElementById('drawer-backdrop').classList.remove('hidden'); });
+      document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+      document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+
+      document.getElementById('portal-login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const num = document.getElementById('portal-login-number').value.trim();
+        const yr = document.getElementById('portal-login-year').value.trim();
+        const code = document.getElementById('portal-login-code').value.trim();
+        const errBox = document.getElementById('portal-login-error');
+        errBox.classList.add('hidden');
+        const { data, error } = await supabase.rpc('get_client_case_portal', {
+          p_case_number: num,
+          p_year: yr,
+          p_access_code: code
+        });
+        if (error || !data) {
+          errBox.textContent = 'بيانات الدخول غير صحيحة أو الكود غير مفعل.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+        unlockedPortalCase = data;
+        renderPortalView();
+      });
+
+      document.getElementById('dashboard-add-task-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('dash-new-task-title').value.trim();
+        if (!title) return;
+        state.tasks.unshift({ id: 't_' + Date.now(), title, done: false });
+        document.getElementById('dash-new-task-title').value = '';
+        saveLocalState(); renderDashboard();
+      });
+
+      document.getElementById('deadline-calc-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const start = document.getElementById('calc-start').value;
+        const days = Math.max(1, Number(document.getElementById('calc-days').value || 1));
+        const title = document.getElementById('calc-title').value.trim() || 'ميعاد إجرائي';
+        const caseId = document.getElementById('calc-case-id').value;
+        const dt = new Date(start + 'T00:00:00'); dt.setDate(dt.getDate() + days);
+        const iso = dt.toISOString().slice(0, 10);
+        const dow = dt.getDay();
+        const dayNames = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        const rem = daysFromToday(iso);
+        lastCalcResult = { title, date: iso, caseId };
+        document.getElementById('calc-result-title').textContent = title;
+        document.getElementById('calc-res-date').textContent = formatDateAr(iso);
+        document.getElementById('calc-res-day').textContent = dayNames[dow];
+        document.getElementById('calc-res-rem').textContent = rem === 0 ? 'اليوم' : (rem > 0 ? `بعد ${rem} يوم` : `متأخر ${Math.abs(rem)} يوم`);
+        const warn = document.getElementById('calc-weekend-warn');
+        if (dow === 5 || dow === 6) { warn.textContent = `تنبيه: يوافق ${dayNames[dow]} عطلة نهاية أسبوع.`; warn.classList.remove('hidden'); } else warn.classList.add('hidden');
+      });
+
+      document.getElementById('btn-save-calc-deadline').addEventListener('click', () => {
+        if (!lastCalcResult) return;
+        const c = state.cases.find(x => String(x.id) === String(lastCalcResult.caseId));
+        state.savedDeadlines.unshift({ id: 'sd_' + Date.now(), title: lastCalcResult.title, caseLabel: c ? `${c.number}/${c.year}` : 'عام', date: lastCalcResult.date });
+        saveLocalState(); renderDeadlinesView(); showToast('تم حفظ الميعاد', 'success');
+      });
+
+      document.getElementById('btn-export-backup').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `al-mizan-backup-${isoOffset(0)}.json`;
+        document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast('تم حفظ النسخة الاحتياطية', 'success');
+      });
+
+      document.getElementById('import-backup-input').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          const parsed = JSON.parse(await f.text());
+          state = Object.assign({}, createDefaultData(), parsed);
+          saveLocalState(); renderCurrentView(); showToast('تمت الاستعادة', 'success');
+        } catch (err) { showToast('ملف غير صالح', 'error'); }
+        e.target.value = '';
+      });
+
+      document.getElementById('dd-list-select').addEventListener('change', (e) => { activeDropdownKey = e.target.value; renderDropdownsView(); });
+      document.getElementById('dd-add-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('dd-new-item').value.trim();
+        if (!val) return;
+        state.dropdowns[activeDropdownKey].push(val);
+        document.getElementById('dd-new-item').value = '';
+        saveLocalState(); renderDropdownsView();
+      });
+
+      document.getElementById('settings-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.settings.lawyerName = document.getElementById('set-lawyer-name').value.trim();
+        state.settings.lawyerTitle = document.getElementById('set-lawyer-title').value.trim();
+        state.settings.officeName = document.getElementById('set-office-name').value.trim();
+        state.settings.barNumber = document.getElementById('set-bar-number').value.trim();
+        state.settings.phone = document.getElementById('set-phone').value.trim();
+        state.settings.address = document.getElementById('set-address').value.trim();
+        state.settings.adminWhatsapp = document.getElementById('set-admin-wa').value.trim();
+        state.settings.portalPrefix = (document.getElementById('set-portal-prefix').value || 'MZN').trim().toUpperCase();
+        state.settings.autoWhatsappOnCreate = document.getElementById('set-wa-auto').checked;
+        saveLocalState(); applyIdentity(); showToast('تم حفظ الهوية', 'success');
+      });
+
+      await initAuthSession();
+    });
   </script>
 </body>
 </html>
