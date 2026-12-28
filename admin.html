@@ -1174,12 +1174,84 @@
         };
       } else if (activeCaseTab === 'docs') {
         const docs = c.docs || [];
-        body.innerHTML = `<form id="cfm-doc-form" class="flex gap-2"><input id="cfm-doc-name" type="text" required placeholder="اسم المستند" class="input-dark flex-1" /><button type="submit" class="px-4 py-2 rounded-xl btn-gold text-xs cursor-pointer">إضافة</button></form><div class="space-y-2">${docs.map(d => `<div class="bg-surface-950 p-3 rounded-xl border border-slate-800 flex justify-between text-xs"><span class="font-bold text-white">${d.name}</span><span class="text-slate-400">${d.date}</span></div>`).join('') || '<div class="text-xs text-slate-500">لا توجد مستندات.</div>'}</div>`;
-        document.getElementById('cfm-doc-form').onsubmit = (e) => {
+        body.innerHTML = `
+          <form id="cfm-doc-form" class="bg-surface-950 p-4 rounded-xl border border-slate-800 space-y-3">
+            <div class="text-xs font-bold text-gold-400">رفع مستند فعلي إلى Supabase Storage (case-documents)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="cfm-doc-name" type="text" required placeholder="اسم المستند (مثال: صحيفة الدعوى)" class="input-dark" />
+              <input id="cfm-doc-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx" class="input-dark text-xs" />
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input id="cfm-doc-public" type="checkbox" checked class="accent-amber-400" />
+              <span>إظهار المستند للموكل في البوابة</span>
+            </label>
+            <button type="submit" id="cfm-doc-submit" class="px-4 py-2 rounded-xl btn-gold text-xs cursor-pointer">رفع وحفظ المستند</button>
+          </form>
+          <div id="cfm-docs-list" class="space-y-2">
+            ${docs.map(d => `
+              <div class="bg-surface-950 p-3 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div>
+                  <div class="font-bold text-white">${d.name}</div>
+                  <div class="text-slate-400">${d.date || ''} ${d.fileName ? '• ' + d.fileName : ''}</div>
+                </div>
+                <div class="flex items-center gap-2">
+                  ${d.storagePath ? `<button type="button" data-open-doc-path="${encodeURIComponent(d.storagePath)}" class="px-2.5 py-1 rounded-lg bg-surface-800 text-emerald-300 font-bold cursor-pointer">فتح الملف</button>` : '<span class="text-slate-500">محلي فقط</span>'}
+                </div>
+              </div>
+            `).join('') || '<div class="text-xs text-slate-500">لا توجد مستندات.</div>'}
+          </div>
+        `;
+        document.getElementById('cfm-doc-form').onsubmit = async (e) => {
           e.preventDefault();
+          const docName = document.getElementById('cfm-doc-name').value.trim();
+          const fileInput = document.getElementById('cfm-doc-file');
+          const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+          const publicVisible = document.getElementById('cfm-doc-public').checked;
+          const submitBtn = document.getElementById('cfm-doc-submit');
+          let storagePath = '';
+          let fileName = '';
+
+          if (file) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'جاري الرفع...';
+            const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, '_');
+            storagePath = `${c.id}/${Date.now()}_${safeName}`;
+            const { error: upErr } = await supabase.storage
+              .from('case-documents')
+              .upload(storagePath, file, { upsert: false });
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'رفع وحفظ المستند';
+            if (upErr) {
+              return showToast('تعذر رفع الملف إلى Storage: ' + upErr.message, 'error');
+            }
+            fileName = file.name;
+          }
+
           c.docs = c.docs || [];
-          c.docs.unshift({ id: 'd_' + Date.now(), name: document.getElementById('cfm-doc-name').value.trim(), date: isoOffset(0), publicVisible: true });
-          saveLocalState(); renderCaseFileModal(); showToast('تمت إضافة المستند', 'success');
+          c.docs.unshift({
+            id: 'd_' + Date.now(),
+            name: docName,
+            fileName,
+            storagePath,
+            date: isoOffset(0),
+            publicVisible
+          });
+          saveLocalState();
+          renderCaseFileModal();
+          showToast(file ? 'تم رفع المستند وحفظه بنجاح' : 'تم حفظ اسم المستند', 'success');
+        };
+
+        body.querySelectorAll('[data-open-doc-path]').forEach(btn => {
+          btn.onclick = async () => {
+            const path = decodeURIComponent(btn.dataset.openDocPath);
+            const { data, error } = await supabase.storage
+              .from('case-documents')
+              .createSignedUrl(path, 120);
+            if (error || !data?.signedUrl) {
+              return showToast('تعذر إنشاء رابط التحميل: ' + (error?.message || ''), 'error');
+            }
+            window.open(data.signedUrl, '_blank', 'noopener');
+          };
         };
       } else if (activeCaseTab === 'deadlines') {
         const dls = c.deadlines || [];
@@ -1416,7 +1488,9 @@
           p_access_code: code
         });
         if (error || !data) {
-          errBox.textContent = 'بيانات الدخول غير صحيحة أو الكود غير مفعل.';
+          errBox.textContent = error?.message
+            ? `تعذر الدخول: ${error.message}`
+            : 'بيانات الدخول غير صحيحة أو دالة get_client_case_portal لم تعثر على القضية.';
           errBox.classList.remove('hidden');
           return;
         }
