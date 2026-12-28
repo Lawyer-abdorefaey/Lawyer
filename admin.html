@@ -675,6 +675,26 @@
     let lastCalcResult = null;
     let realtimeChannel = null;
 
+    async function saveCaseToSupabase(client, editId, payload) {
+      const candidate = Object.assign({}, payload);
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const res = editId
+          ? await client.from('cases').update(candidate).eq('id', editId).select()
+          : await client.from('cases').insert(candidate).select();
+        if (!res.error) return res;
+        const msg = res.error.message || '';
+        const match = msg.match(/Could not find the '([^']+)' column/i);
+        if (match && Object.prototype.hasOwnProperty.call(candidate, match[1])) {
+          delete candidate[match[1]];
+          continue;
+        }
+        return res;
+      }
+      return { error: { message: 'تعذر مطابقة أعمدة جدول cases بعد عدة محاولات' } };
+    }
+
+
+
     function loadLocalState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1310,7 +1330,8 @@
           errBox.classList.remove('hidden');
           return;
         }
-        await initAuthSession();
+        if (new URLSearchParams(window.location.search).get('portal') === '1') { switchView('portal'); }
+      await initAuthSession();
         showToast('تم تسجيل الدخول بنجاح', 'success');
       });
 
@@ -1328,14 +1349,22 @@
         const payload = {
           case_number: document.getElementById('cf-number').value.trim(),
           year: document.getElementById('cf-year').value.trim(),
+          case_type: document.getElementById('cf-type').value,
+          client_role: document.getElementById('cf-client-role').value,
+          degree: document.getElementById('cf-degree').value,
+          court: document.getElementById('cf-court').value.trim(),
+          client_name: document.getElementById('cf-client').value.trim(),
+          client_phone: document.getElementById('cf-client-phone').value.trim(),
+          opponent_name: document.getElementById('cf-opponent').value.trim(),
+          portal_code: document.getElementById('cf-portal-code').value.trim(),
           status: document.getElementById('cf-status').value,
           title: document.getElementById('cf-title').value.trim(),
           summary_for_client: document.getElementById('cf-notes').value.trim() || document.getElementById('cf-title').value.trim(),
+          notes: document.getElementById('cf-notes').value.trim(),
+          agreed_fee: Number(document.getElementById('cf-fee').value || 0),
           updated_at: new Date().toISOString()
         };
-        const res = editId
-          ? await supabase.from('cases').update(payload).eq('id', editId)
-          : await supabase.from('cases').insert(payload);
+        const res = await saveCaseToSupabase(supabase, editId, payload);
         if (res.error) return showToast('تعذر حفظ القضية في Supabase: ' + res.error.message, 'error');
         addLog(`${editId ? 'تعديل' : 'إضافة'} قضية ${payload.case_number}/${payload.year}`);
         closeModal('case-form-modal');
@@ -1481,6 +1510,7 @@
         saveLocalState(); applyIdentity(); showToast('تم حفظ الهوية', 'success');
       });
 
+      if (new URLSearchParams(window.location.search).get('portal') === '1') { switchView('portal'); }
       await initAuthSession();
     });
   </script>
