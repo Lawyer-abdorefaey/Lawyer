@@ -106,16 +106,16 @@
         <p class="text-xs text-slate-400">لوحة إدارة المكتب (Supabase Auth) — بوابة الموكلين في index.html</p>
       </div>
 
-      <form id="staff-login-form" class="space-y-3.5">
+      <form id="staff-login-form" class="space-y-3.5" novalidate>
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1">البريد الإلكتروني أو اسم المستخدم *</label>
-          <input id="staff-login-username" type="text" required placeholder="admin@law.com أو admin" class="input-dark" autocomplete="username" />
+          <input id="staff-login-username" type="text" required placeholder="zezo1122mido@gmail.com" class="input-dark" autocomplete="username" autocapitalize="none" spellcheck="false" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور *</label>
           <input id="staff-login-password" type="password" required placeholder="••••••••" class="input-dark" autocomplete="current-password" />
         </div>
-        <div id="staff-login-error" class="hidden text-xs p-3 rounded-xl bg-red-950/70 border border-red-700/50 text-red-200 text-center"></div>
+        <div id="staff-login-error" class="hidden text-xs p-3 rounded-xl bg-red-950/70 border border-red-700/50 text-red-200 text-center whitespace-pre-wrap"></div>
         <button type="submit" id="btn-staff-login-submit" class="w-full py-2.5 rounded-xl btn-gold text-sm cursor-pointer">دخول المكتب</button>
       </form>
 
@@ -594,7 +594,9 @@
 
     const SUPABASE_URL = "https://ckgstxbyfvhpzeorifvn.supabase.co";
     const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrZ3N0eGJ5ZnZocHplb3JpZnZuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg0ODIwNDUsImV4cCI6MjExNDA1ODA0NX0.XOexD2JQOcUAY5ntoIjhEUvEISVbAYifbrvh04JmoEU";
-    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
 
     const STORAGE_KEY = 'al_mizan_lawyer_v6';
     const THEME_KEY = 'al_mizan_theme';
@@ -686,8 +688,6 @@
         ? await client.from('cases').update(row).eq('id', editId).select()
         : await client.from('cases').insert(row).select();
     }
-
-
 
     function loadLocalState() {
       try {
@@ -1252,7 +1252,7 @@
             }
             window.open(data.signedUrl, '_blank', 'noopener');
           };
-        };
+        });
       } else if (activeCaseTab === 'deadlines') {
         const dls = c.deadlines || [];
         body.innerHTML = `<form id="cfm-dl-form" class="flex gap-2"><input id="cfm-dl-label" type="text" required placeholder="بيان الميعاد" class="input-dark flex-1" /><input id="cfm-dl-date" type="date" required value="${isoOffset(7)}" class="input-dark !w-auto" /><button type="submit" class="px-4 py-2 rounded-xl btn-gold text-xs cursor-pointer">إضافة</button></form><div class="space-y-2">${dls.map(dl => `<div class="bg-surface-950 p-3 rounded-xl border border-slate-800 flex justify-between text-xs"><span class="font-bold text-white">${dl.label}</span><span class="text-gold-400">${formatDateAr(dl.date)}</span></div>`).join('') || '<div class="text-xs text-slate-500">لا توجد مدد.</div>'}</div>`;
@@ -1385,19 +1385,44 @@
 
       document.getElementById('staff-login-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const inputVal = document.getElementById('staff-login-username').value.trim();
+        e.stopPropagation();
+        const inputVal = document.getElementById('staff-login-username').value.trim().toLowerCase();
         const password = document.getElementById('staff-login-password').value;
         const email = inputVal.includes('@') ? inputVal : `${inputVal}@law.com`;
         const errBox = document.getElementById('staff-login-error');
+        const submitBtn = document.getElementById('btn-staff-login-submit');
         errBox.classList.add('hidden');
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) {
-          errBox.textContent = 'بيانات الدخول غير صحيحة أو الحساب غير مفعّل في Supabase Auth.';
+        errBox.textContent = '';
+
+        if (!email || !password) {
+          errBox.textContent = 'يرجى إدخال البريد الإلكتروني وكلمة المرور.';
           errBox.classList.remove('hidden');
           return;
         }
-        await initAuthSession();
-        showToast('تم تسجيل الدخول بنجاح', 'success');
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'جاري التحقق...';
+        try {
+          const { error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) {
+            errBox.textContent = error.message || 'بيانات الدخول غير صحيحة أو الحساب غير مفعّل في Supabase Auth.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+          await initAuthSession();
+          if (!currentStaffUser) {
+            errBox.textContent = 'تم تسجيل الدخول في Auth ولكن تعذر التحقق من صلاحيات الحساب في profiles / user_permissions.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+          showToast('تم تسجيل الدخول بنجاح', 'success');
+        } catch (err) {
+          errBox.textContent = err?.message || 'حدث خطأ غير متوقع أثناء تسجيل الدخول.';
+          errBox.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'دخول المكتب';
+        }
       });
 
       document.getElementById('btn-staff-logout').addEventListener('click', async () => {
