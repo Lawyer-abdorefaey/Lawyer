@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الميزان | نظام إدارة قضايا ومواعيد المحامي</title>
+  <title>الميزان (Admin) | لوحة إدارة المكتب والقضايا</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -103,7 +103,7 @@
       <div class="text-center space-y-2">
         <div id="auth-logo" class="w-16 h-16 mx-auto rounded-2xl btn-gold flex items-center justify-center overflow-hidden text-2xl font-extrabold">⚖</div>
         <h1 id="auth-office-title" class="text-xl font-extrabold text-white">الميزان</h1>
-        <p class="text-xs text-slate-400">تسجيل دخول أعضاء المكتب (Supabase Auth) — أو بوابة الموكل السرية</p>
+        <p class="text-xs text-slate-400">لوحة إدارة المكتب (Supabase Auth) — بوابة الموكلين في index.html</p>
       </div>
 
       <form id="staff-login-form" class="space-y-3.5">
@@ -676,21 +676,15 @@
     let realtimeChannel = null;
 
     async function saveCaseToSupabase(client, editId, payload) {
-      const candidate = Object.assign({}, payload);
-      for (let attempt = 0; attempt < 8; attempt++) {
-        const res = editId
-          ? await client.from('cases').update(candidate).eq('id', editId).select()
-          : await client.from('cases').insert(candidate).select();
-        if (!res.error) return res;
-        const msg = res.error.message || '';
-        const match = msg.match(/Could not find the '([^']+)' column/i);
-        if (match && Object.prototype.hasOwnProperty.call(candidate, match[1])) {
-          delete candidate[match[1]];
-          continue;
-        }
-        return res;
+      const { data: authData } = await client.auth.getUser();
+      const userId = authData && authData.user ? authData.user.id : null;
+      const row = Object.assign({}, payload);
+      if (!editId && userId && !row.created_by) {
+        row.created_by = userId;
       }
-      return { error: { message: 'تعذر مطابقة أعمدة جدول cases بعد عدة محاولات' } };
+      return editId
+        ? await client.from('cases').update(row).eq('id', editId).select()
+        : await client.from('cases').insert(row).select();
     }
 
 
@@ -1330,8 +1324,7 @@
           errBox.classList.remove('hidden');
           return;
         }
-        if (new URLSearchParams(window.location.search).get('portal') === '1') { switchView('portal'); }
-      await initAuthSession();
+        await initAuthSession();
         showToast('تم تسجيل الدخول بنجاح', 'success');
       });
 
@@ -1402,7 +1395,7 @@
       });
 
       document.getElementById('btn-open-add-case').addEventListener('click', () => openCaseForm(null));
-      document.getElementById('btn-auth-go-client-portal').addEventListener('click', () => { unlockedPortalCase = null; switchView('portal'); });
+      document.getElementById('btn-auth-go-client-portal').addEventListener('click', () => { window.location.href = './index.html'; });
       document.getElementById('btn-portal-back-office').addEventListener('click', () => { unlockedPortalCase = null; switchView('dashboard'); });
       document.getElementById('btn-portal-logout').addEventListener('click', () => { unlockedPortalCase = null; renderPortalView(); });
       document.getElementById('btn-print-view').addEventListener('click', () => window.print());
@@ -1510,7 +1503,6 @@
         saveLocalState(); applyIdentity(); showToast('تم حفظ الهوية', 'success');
       });
 
-      if (new URLSearchParams(window.location.search).get('portal') === '1') { switchView('portal'); }
       await initAuthSession();
     });
   </script>
