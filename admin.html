@@ -777,7 +777,7 @@ function subscribeCasesRealtime(client, onChange) {
 
     function isAdminUser(user) {
       if (!user) return false;
-      return ['owner', 'admin'].includes(String(user.role || '').toLowerCase()) || String(user.username || '').toLowerCase() === 'admin';
+      return String(user.role || '').toLowerCase() === 'owner';
     }
 
     function hasPermission(permKey) {
@@ -796,6 +796,22 @@ function subscribeCasesRealtime(client, onChange) {
       if (addCaseBtn) addCaseBtn.classList.toggle('hidden', isLoggedIn && !hasPermission('addCases'));
       const taskForm = document.getElementById('dashboard-add-task-form');
       if (taskForm) taskForm.classList.toggle('hidden', isLoggedIn && !hasPermission('manageTasks'));
+      // إخفاء كل زرار ليس للمستخدم صلاحيته
+      let css = document.getElementById('perm-css');
+      if (!css) { css = document.createElement('style'); css.id = 'perm-css'; document.head.appendChild(css); }
+      const hide = [
+        ['addCases', '[data-edit-case], #btn-open-add-case'],
+        ['deleteCases', '[data-delete-case]'],
+        ['deleteTasks', '[data-delete-task]'],
+        ['managePayroll', '#payroll-entry-form, [data-del-payroll]'],
+        ['backupData', '#btn-export-backup, label:has(#import-backup-input)'],
+        ['manageStaff', '#btn-open-add-staff, [data-edit-staff], [data-del-staff]']
+      ].filter(([p]) => isLoggedIn && !hasPermission(p)).map(([, sel]) => sel);
+      if (isLoggedIn && !isAdminUser(currentStaffUser)) {
+        state.staff.filter(x => x.role === 'owner').forEach(x => hide.push(`[data-edit-staff="${x.id}"]`, `[data-del-staff="${x.id}"]`));
+        hide.push(`[data-edit-staff="${currentStaffUser.id}"]`, `[data-del-staff="${currentStaffUser.id}"]`, '#btn-reset-defaults-settings');
+      }
+      css.textContent = hide.length ? hide.join(', ') + ' { display: none !important; }' : '';
       const resetTopBtn = document.getElementById('btn-reset-defaults-top');
       if (resetTopBtn) resetTopBtn.classList.toggle('hidden', isLoggedIn && !isAdminUser(currentStaffUser));
     }
