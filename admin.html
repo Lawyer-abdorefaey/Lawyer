@@ -1354,7 +1354,7 @@ function subscribeCasesRealtime(client, onChange) {
       document.getElementById('staff-kpi-active').textContent = state.staff.filter(x => x.status === 'نشط').length;
       document.getElementById('staff-kpi-lawyers').textContent = state.staff.filter(x => String(x.role).includes('محامٍ') || x.role === 'owner').length;
       document.getElementById('staff-kpi-admin').textContent = state.staff.filter(x => !String(x.role).includes('محامٍ') && x.role !== 'owner').length;
-      document.getElementById('staff-cards').innerHTML = state.staff.map(s => `<div class="card p-4 space-y-2"><div class="flex items-start justify-between"><div><div class="font-extrabold text-white text-sm">${s.name}</div><div class="text-xs text-gold-400">${s.role}</div><div class="text-xs text-slate-400 font-mono">${s.id}</div></div><span class="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-950 text-emerald-300">${s.status}</span></div></div>`).join('');
+      document.getElementById('staff-cards').innerHTML = state.staff.map(s => `<div class="card p-4 space-y-2"><div class="flex items-start justify-between"><div><div class="font-extrabold text-white text-sm">${s.name}</div><div class="text-xs text-gold-400">${s.role}</div><div class="text-xs text-slate-400 font-mono">${s.id}</div><div class="flex gap-2 mt-2"><button type="button" data-edit-staff="${s.id}" class="px-3 py-1 rounded-lg bg-surface-800 text-xs text-sky-300 cursor-pointer">تعديل</button><button type="button" data-del-staff="${s.id}" class="px-3 py-1 rounded-lg bg-red-950/70 text-xs text-red-300 cursor-pointer">حذف</button></div></div><span class="text-[11px] px-2.5 py-0.5 rounded-full font-bold bg-emerald-950 text-emerald-300">${s.status}</span></div></div>`).join('');
       document.getElementById('activity-log-list').innerHTML = state.activityLog.map(l => `<div class="bg-surface-950 p-2.5 rounded-xl border border-slate-800 text-xs"><div>${l.text}</div><div class="text-[11px] text-slate-500">${l.time}</div></div>`).join('');
     }
 
@@ -1650,6 +1650,115 @@ function subscribeCasesRealtime(client, onChange) {
         state.settings.autoWhatsappOnCreate = document.getElementById('set-wa-auto').checked;
         saveLocalState(); applyIdentity(); showToast('تم حفظ الهوية', 'success');
       });
+
+      // ===== أزرار الإضافة والتعديل والحذف =====
+      const $ = (id) => document.getElementById(id);
+      const on = (id, ev, fn) => $(id) && $(id).addEventListener(ev, fn);
+      const done = (msg) => { saveLocalState(); renderCurrentView(); showToast(msg, 'success'); };
+      const PERMS = [['can_edit_cases','addCases','تعديل القضايا'],['can_view_finance','viewFinance','رؤية الحسابات'],['can_manage_users','manageStaff','إدارة الموظفين']];
+
+      async function openStaff(id) {
+        const s = state.staff.find(x => x.id === id);
+        $('staff-form').reset();
+        $('sf-id').value = id || '';
+        $('staff-modal-title').textContent = s ? 'تعديل موظف' : 'إضافة موظف جديد';
+        for (const f of ['sf-username','sf-password']) { $(f).disabled = !!s; $(f).required = !s; }
+        $('sf-password').value = '';
+        let perms = {};
+        if (s) {
+          if (![...$('sf-role').options].some(o => o.value === s.role)) $('sf-role').add(new Option(s.role, s.role));
+          $('sf-name').value = s.name; $('sf-role').value = s.role; $('sf-phone').value = s.phone;
+          $('sf-salary').value = s.salary; $('sf-status').value = s.status; $('sf-username').value = s.username;
+          perms = (await supabase.from('user_permissions').select('*').eq('user_id', id).maybeSingle()).data || {};
+        }
+        $('sf-perms-grid').innerHTML = PERMS.map(p => `<label class="text-xs flex gap-2"><input type="checkbox" id="sfp-${p[0]}" ${perms[p[0]] ? 'checked' : ''}> ${p[2]}</label>`).join('');
+        openModal('staff-modal');
+      }
+      on('btn-open-add-staff', 'click', () => openStaff(null));
+      on('staff-form', 'submit', async (e) => {
+        e.preventDefault();
+        let id = $('sf-id').value;
+        const isSelf = id === currentStaffUser.id;
+        let role = $('sf-role').value;
+        if (role.includes('(admin)')) role = 'admin';
+        const profile = { full_name: $('sf-name').value.trim() };
+        if (!isSelf) Object.assign(profile, { role, is_active: $('sf-status').value === 'نشط' });
+        if (!id) {
+          const u = $('sf-username').value.trim().toLowerCase(), password = $('sf-password').value;
+          if (password.length < 6) return showToast('الباسورد 6 حروف على الأقل', 'error');
+          // عميل منفصل حتى لا يخرج المدير من حسابه
+          const temp = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'staff-signup' } });
+          const { data, error } = await temp.auth.signUp({ email: u.includes('@') ? u : u + '@law.com', password });
+          if (error || !data.user) return showToast('تعذر إنشاء الحساب: ' + (error?.message || ''), 'error');
+          id = data.user.id;
+        }
+        const res = $('sf-id').value
+          ? await supabase.from('profiles').update(profile).eq('id', id).select()
+          : await supabase.from('profiles').upsert({ id, ...profile }).select();
+        if (res.error || !res.data.length) return showToast('لم يُحفظ في profiles: ' + (res.error?.message || 'لا توجد صلاحية'), 'error');
+        const perms = { user_id: id }, local = {};
+        PERMS.forEach(p => { perms[p[0]] = $('sfp-' + p[0]).checked; local[p[1]] = perms[p[0]]; });
+        if (!isSelf) {
+          const r = await supabase.from('user_permissions').upsert(perms, { onConflict: 'user_id' });
+          if (r.error) showToast('الصلاحيات لم تُحفظ: ' + r.error.message, 'error');
+        }
+        let s = state.staff.find(x => x.id === id);
+        if (!s) state.staff.push(s = { id, username: $('sf-username').value, permissions: local });
+        Object.assign(s, { name: profile.full_name, phone: $('sf-phone').value, salary: Number($('sf-salary').value || 0) });
+        closeModal('staff-modal'); saveLocalState();
+        await syncFromSupabase(); showToast('تم حفظ الموظف', 'success');
+      });
+
+      document.body.addEventListener('click', async (e) => {
+        const hit = (a) => e.target.closest('[' + a + ']')?.getAttribute(a);
+        let id;
+        if ((id = hit('data-edit-staff'))) return openStaff(id);
+        if ((id = hit('data-del-staff'))) {
+          if (id === currentStaffUser.id) return showToast('لا يمكنك حذف حسابك', 'error');
+          if (!confirm('حذف الموظف من المكتب؟')) return;
+          await supabase.from('user_permissions').delete().eq('user_id', id);
+          const { data, error } = await supabase.from('profiles').delete().eq('id', id).select();
+          if (error || !data.length) return showToast('تعذر الحذف: ' + (error?.message || 'لا توجد صلاحية'), 'error');
+          state.staff = state.staff.filter(x => x.id !== id); done('تم حذف الموظف');
+        }
+        if ((id = hit('data-delete-task')) && confirm('حذف المهمة؟')) { state.tasks = state.tasks.filter(t => String(t.id) !== id); done('تم الحذف'); }
+        if ((id = hit('data-del-payroll')) && confirm('حذف الحركة؟')) { state.payrollEntries = state.payrollEntries.filter(x => String(x.id) !== id); done('تم الحذف'); }
+      });
+
+      on('payroll-entry-form', 'submit', (e) => {
+        e.preventDefault();
+        state.payrollEntries.unshift({ id: 'p_' + Date.now(), staffId: $('pe-staff-id').value, type: $('pe-type').value, amount: Number($('pe-amount').value), note: $('pe-note').value, date: isoOffset(0) });
+        e.target.reset(); done('تم تسجيل الحركة');
+      });
+      const attend = (type) => {
+        state.attendanceLogs.unshift({ staffId: currentStaffUser.id, type, date: isoOffset(0), time: new Date().toLocaleTimeString('ar-EG') });
+        done(type === 'in' ? 'تم تسجيل الحضور' : 'تم تسجيل الانصراف');
+      };
+      on('btn-myhr-checkin', 'click', () => attend('in'));
+      on('btn-myhr-checkout', 'click', () => attend('out'));
+
+      on('btn-ref-split-save', 'click', () => {
+        const parts = $('ref-law-pages-input').value.split(/(?=^\s*(?:ال)?مادة\s*[\(\d٠-٩])/m).map(x => x.trim()).filter(Boolean);
+        if (!parts.length) return showToast('الصق نص القانون أولاً', 'error');
+        const lawName = $('ref-law-name-select').value, category = $('ref-law-category-select').value;
+        parts.forEach((body, i) => state.references.unshift({ id: 'r_' + Date.now() + i, title: body.split('\n')[0].slice(0, 60), body, lawName, category }));
+        $('ref-law-pages-input').value = ''; done('تمت إضافة ' + parts.length + ' مادة');
+      });
+
+      on('set-logo-file', 'change', (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        if (f.size > 500000) return showToast('اختار صورة أصغر من 500KB', 'error');
+        const r = new FileReader();
+        r.onload = () => { state.settings.logoUrl = r.result; done('تم حفظ الشعار'); };
+        r.readAsDataURL(f);
+      });
+      on('btn-remove-logo', 'click', () => { state.settings.logoUrl = ''; done('تم حذف الشعار'); });
+      const resetLocal = async () => {
+        if (!confirm('مسح البيانات المحلية (المهام والرواتب والإعدادات)؟ القضايا على Supabase لن تُمسح.')) return;
+        state = createDefaultData(); saveLocalState(); await syncFromSupabase(); done('تمت إعادة الضبط');
+      };
+      on('btn-reset-defaults-top', 'click', resetLocal);
+      on('btn-reset-defaults-settings', 'click', resetLocal);
 
       window.appReady = true;
       if (location.hash === '#portal') switchView('portal');
