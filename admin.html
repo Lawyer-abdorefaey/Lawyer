@@ -1668,7 +1668,7 @@ function subscribeCasesRealtime(client, onChange) {
         $('staff-form').reset();
         $('sf-id').value = id || '';
         $('staff-modal-title').textContent = s ? 'تعديل موظف' : 'إضافة موظف جديد';
-        for (const f of ['sf-username','sf-password']) { $(f).disabled = !!s; $(f).required = !s; }
+        for (const f of ['sf-username','sf-password']) { $(f).required = !s; $(f).placeholder = s ? 'اتركه فارغًا بدون تغيير' : ''; }
         $('sf-password').value = '';
         let saved = {};
         const roles = [...state.dropdowns.staffRoles];
@@ -1680,12 +1680,15 @@ function subscribeCasesRealtime(client, onChange) {
         if (s) {
           $('sf-role').value = current || s.role;
           $('sf-name').value = s.name; $('sf-phone').value = s.phone;
-          $('sf-salary').value = s.salary; $('sf-status').value = s.status; $('sf-username').value = s.username;
+          $('sf-salary').value = s.salary; $('sf-status').value = s.status;
           const row = (await supabase.from('user_permissions').select('*').eq('user_id', id).maybeSingle()).data || {};
           saved = row.perms || {};
           DB_PERMS.forEach(([col, key]) => { if (!(key in saved)) saved[key] = row[col]; });
         }
         $('sf-perms-grid').innerHTML = PERMISSIONS.map(p => `<label class="text-xs flex gap-2"><input type="checkbox" id="sfp-${p.key}" ${saved[p.key] ? 'checked' : ''}> ${p.label}</label>`).join('');
+        const isOwnerRow = s?.role === 'owner';
+        $('sf-perms-grid').querySelectorAll('input').forEach(c => { c.disabled = isOwnerRow; if (isOwnerRow) c.checked = true; });
+        $('sf-role').disabled = $('sf-status').disabled = !!s && id === currentStaffUser.id;
         openModal('staff-modal');
       }
       on('btn-open-add-staff', 'click', () => openStaff(null));
@@ -1716,7 +1719,13 @@ function subscribeCasesRealtime(client, onChange) {
         DB_PERMS.forEach(([col, key]) => { perms[col] = local[key]; });
         if (!isSelf) {
           const r = await supabase.from('user_permissions').upsert(perms, { onConflict: 'user_id' });
-          if (r.error) showToast('الصلاحيات لم تُحفظ: ' + r.error.message, 'error');
+          if (r.error) return showToast('الصلاحيات لم تُحفظ: ' + r.error.message, 'error');
+        }
+        const newUser = $('sf-username').value.trim().toLowerCase(), newPass = $('sf-password').value;
+        if ($('sf-id').value && (newUser || newPass)) {
+          if (newPass && newPass.length < 6) return showToast('الباسورد 6 حروف على الأقل', 'error');
+          const r = await supabase.rpc('admin_set_login', { uid: id, new_email: newUser ? (newUser.includes('@') ? newUser : newUser + '@law.com') : null, new_password: newPass || null });
+          if (r.error) return showToast('تعذر تغيير بيانات الدخول: ' + r.error.message, 'error');
         }
         let s = state.staff.find(x => x.id === id);
         if (!s) state.staff.push(s = { id, username: $('sf-username').value, permissions: local });
