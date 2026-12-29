@@ -617,7 +617,7 @@
 
     const { data: perms, error: permErr } = await client
       .from('user_permissions')
-      .select('can_edit_cases, can_view_finance, can_manage_users')
+      .select('*')
       .eq('user_id', user.id).maybeSingle();
     if (permErr) return fail('تعذر قراءة جدول user_permissions: ' + permErr.message);
 
@@ -657,7 +657,11 @@ function subscribeCasesRealtime(client, onChange) {
       { key: 'manageLaws', label: 'إدارة وتقسيم القوانين' },
       { key: 'manageDropdowns', label: 'إدارة القوائم المنسدلة' },
       { key: 'manageStaff', label: 'إدارة الموظفين والصلاحيات' },
-      { key: 'editIdentity', label: 'تعديل الهوية والشعار' }
+      { key: 'editIdentity', label: 'تعديل الهوية والشعار' },
+      { key: 'deleteCases', label: 'حذف القضايا' },
+      { key: 'deleteTasks', label: 'حذف المهام' },
+      { key: 'managePayroll', label: 'تسجيل وحذف الرواتب والسلف' },
+      { key: 'backupData', label: 'النسخ الاحتياطي والاستعادة' }
     ];
 
     const DROPDOWN_META = [
@@ -1397,6 +1401,7 @@ function subscribeCasesRealtime(client, onChange) {
         applyIdentity();
         return;
       }
+      const extra = guard.permissions?.perms;
       currentStaffUser = {
         id: guard.profile.id,
         name: guard.profile.full_name || 'المحامي المالك',
@@ -1414,6 +1419,7 @@ function subscribeCasesRealtime(client, onChange) {
           editIdentity: guard.profile.role === 'owner'
         }
       };
+      if (extra && guard.profile.role !== 'owner') Object.assign(currentStaffUser.permissions, extra);
       document.body.classList.remove('staff-auth-locked');
       document.getElementById('auth-gate-screen').classList.add('hidden');
       switchView(activeView === 'portal' ? 'portal' : 'dashboard');
@@ -1655,7 +1661,7 @@ function subscribeCasesRealtime(client, onChange) {
       const $ = (id) => document.getElementById(id);
       const on = (id, ev, fn) => $(id) && $(id).addEventListener(ev, fn);
       const done = (msg) => { saveLocalState(); renderCurrentView(); showToast(msg, 'success'); };
-      const PERMS = [['can_edit_cases','addCases','تعديل القضايا'],['can_view_finance','viewFinance','رؤية الحسابات'],['can_manage_users','manageStaff','إدارة الموظفين']];
+      const DB_PERMS = [['can_edit_cases','addCases'],['can_view_finance','viewFinance'],['can_manage_users','manageStaff']];
 
       async function openStaff(id) {
         const s = state.staff.find(x => x.id === id);
@@ -1664,14 +1670,22 @@ function subscribeCasesRealtime(client, onChange) {
         $('staff-modal-title').textContent = s ? 'تعديل موظف' : 'إضافة موظف جديد';
         for (const f of ['sf-username','sf-password']) { $(f).disabled = !!s; $(f).required = !s; }
         $('sf-password').value = '';
-        let perms = {};
+        let saved = {};
+        const roles = [...state.dropdowns.staffRoles];
+        const isAdminRole = (r) => r.includes('(admin)');
+        const current = s && (s.role === 'admin' ? roles.find(isAdminRole) : s.role);
+        if (current && !roles.includes(current)) roles.unshift(current);
+        $('sf-role').innerHTML = '';
+        roles.forEach(r => $('sf-role').add(new Option(r, r)));
         if (s) {
-          if (![...$('sf-role').options].some(o => o.value === s.role)) $('sf-role').add(new Option(s.role, s.role));
-          $('sf-name').value = s.name; $('sf-role').value = s.role; $('sf-phone').value = s.phone;
+          $('sf-role').value = current || s.role;
+          $('sf-name').value = s.name; $('sf-phone').value = s.phone;
           $('sf-salary').value = s.salary; $('sf-status').value = s.status; $('sf-username').value = s.username;
-          perms = (await supabase.from('user_permissions').select('*').eq('user_id', id).maybeSingle()).data || {};
+          const row = (await supabase.from('user_permissions').select('*').eq('user_id', id).maybeSingle()).data || {};
+          saved = row.perms || {};
+          DB_PERMS.forEach(([col, key]) => { if (!(key in saved)) saved[key] = row[col]; });
         }
-        $('sf-perms-grid').innerHTML = PERMS.map(p => `<label class="text-xs flex gap-2"><input type="checkbox" id="sfp-${p[0]}" ${perms[p[0]] ? 'checked' : ''}> ${p[2]}</label>`).join('');
+        $('sf-perms-grid').innerHTML = PERMISSIONS.map(p => `<label class="text-xs flex gap-2"><input type="checkbox" id="sfp-${p.key}" ${saved[p.key] ? 'checked' : ''}> ${p.label}</label>`).join('');
         openModal('staff-modal');
       }
       on('btn-open-add-staff', 'click', () => openStaff(null));
@@ -1696,8 +1710,10 @@ function subscribeCasesRealtime(client, onChange) {
           ? await supabase.from('profiles').update(profile).eq('id', id).select()
           : await supabase.from('profiles').upsert({ id, ...profile }).select();
         if (res.error || !res.data.length) return showToast('لم يُحفظ في profiles: ' + (res.error?.message || 'لا توجد صلاحية'), 'error');
-        const perms = { user_id: id }, local = {};
-        PERMS.forEach(p => { perms[p[0]] = $('sfp-' + p[0]).checked; local[p[1]] = perms[p[0]]; });
+        const local = {};
+        PERMISSIONS.forEach(p => { local[p.key] = $('sfp-' + p.key).checked; });
+        const perms = { user_id: id, perms: local };
+        DB_PERMS.forEach(([col, key]) => { perms[col] = local[key]; });
         if (!isSelf) {
           const r = await supabase.from('user_permissions').upsert(perms, { onConflict: 'user_id' });
           if (r.error) showToast('الصلاحيات لم تُحفظ: ' + r.error.message, 'error');
@@ -1760,6 +1776,17 @@ function subscribeCasesRealtime(client, onChange) {
       on('btn-reset-defaults-top', 'click', resetLocal);
       on('btn-reset-defaults-settings', 'click', resetLocal);
 
+      // منع الأزرار حسب الصلاحية
+      const GUARDS = [['[data-delete-case]','deleteCases'],['[data-delete-task]','deleteTasks'],['[data-del-payroll], #payroll-entry-form button','managePayroll'],['#btn-export-backup, [for="import-backup-input"], #import-backup-input','backupData']];
+      document.addEventListener('click', (e) => {
+        const g = GUARDS.find(([sel]) => e.target.closest(sel));
+        if (g && !hasPermission(g[1])) { e.preventDefault(); e.stopPropagation(); showToast('ليس لديك صلاحية', 'error'); }
+      }, true);
+      const list = document.createElement('datalist');
+      list.id = 'task-types';
+      document.body.appendChild(list);
+      $('dash-new-task-title').setAttribute('list', 'task-types');
+      $('dash-new-task-title').addEventListener('focus', () => { list.innerHTML = ''; state.dropdowns.taskTypes.forEach(t => list.appendChild(new Option(t, t))); });
       window.appReady = true;
       if (location.hash === '#portal') switchView('portal');
       await initAuthSession();
